@@ -4,5 +4,10 @@ import { openMigratedDb } from "./db/migrate";
 
 const db = openMigratedDb(config.databasePath);
 
-createApp({ db, webDist: config.webDist }).listen(config.port);
+createApp({
+  db,
+  webDist: config.webDist,
+  secureCookies: config.secureCookies,
+  trustProxy: config.trustProxy,
+}).listen(config.port);
 console.log(`LoanShark API listening on http://localhost:${config.port}`);

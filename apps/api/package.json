@@ -9,7 +9,8 @@
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "bun src/db/migrate-cli.ts"
+    "db:migrate": "bun src/db/migrate-cli.ts",
+    "seed:admin": "bun src/db/seed-admin-cli.ts"
   },
   "dependencies": {
     "@loanshark/shared": "workspace:*",

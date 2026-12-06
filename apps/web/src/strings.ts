@@ -37,7 +37,6 @@ const th = {
     },
   },
   borrower: {
-    shellLabel: "ผู้กู้",
     navLabel: "เมนูผู้กู้",
     nav: {
       home: "หน้าหลัก",
@@ -75,10 +74,27 @@ const th = {
     toast: "แสดงการแจ้งเตือน",
     toastMessage: "บันทึกการชำระเงินแล้ว",
   },
-  home: {
-    title: "เลือกพื้นที่ใช้งาน",
-    admin: "สำหรับผู้ดูแล",
-    borrower: "สำหรับผู้กู้",
+  login: {
+    title: "เข้าสู่ระบบ",
+    subtitle: "ใช้เบอร์โทรศัพท์และรหัสผ่านของคุณ",
+    phone: "เบอร์โทรศัพท์",
+    phonePlaceholder: "08x-xxx-xxxx",
+    phoneInvalid: "กรุณากรอกเบอร์มือถือ 10 หลัก",
+    password: "รหัสผ่าน",
+    passwordRequired: "กรุณากรอกรหัสผ่าน",
+    submit: "เข้าสู่ระบบ",
+    submitting: "กำลังเข้าสู่ระบบ…",
+    invalidCredentials: "เบอร์โทรศัพท์หรือรหัสผ่านไม่ถูกต้อง",
+    tooManyAttempts: "ลองเข้าสู่ระบบผิดหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่",
+    tooManyAttemptsMinutes: (minutes: number) =>
+      `ลองเข้าสู่ระบบผิดหลายครั้งเกินไป กรุณาลองใหม่ในอีก ${minutes} นาที`,
+    unavailable: "เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่อีกครั้ง",
+  },
+  session: {
+    logout: "ออกจากระบบ",
+  },
+  adminHome: {
+    greeting: (name: string) => `สวัสดี ${name}`,
   },
 };
 

@@ -1,6 +1,8 @@
 import { FileText, LayoutDashboard, ReceiptText, ScrollText, Settings, Users } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
+import { useSignedInUser } from "@/auth/session";
 import { ApiStatus } from "@/components/api-status";
+import { LogoutButton } from "@/components/logout-button";
 import { cn } from "@/lib/utils";
 import { t } from "@/strings";
 
@@ -22,12 +24,15 @@ const navItem = ({ isActive }: { isActive: boolean }) =>
 
 /** Desktop-first admin layout: sidebar on wide screens, scrollable top nav on narrow ones. */
 export function AdminShell() {
+  const user = useSignedInUser();
+
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <aside className="border-b border-sidebar-border bg-sidebar md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:border-r md:border-b-0">
-        <div className="flex items-baseline justify-between gap-2 px-5 pt-5 pb-3 md:pb-6">
+        <div className="flex items-center justify-between gap-2 px-5 pt-4 pb-2 md:items-baseline md:pt-5 md:pb-6">
           <span className="font-display text-lg font-semibold tracking-display">{t.app.name}</span>
-          <span className="text-xs text-muted-foreground">{t.admin.shellLabel}</span>
+          <LogoutButton className="-mr-2.5 md:hidden" />
+          <span className="hidden text-xs text-muted-foreground md:inline">{t.admin.shellLabel}</span>
         </div>
         <nav aria-label={t.admin.navLabel} className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-visible">
           {adminNav.map(({ to, label, icon: Icon, end }) => (
@@ -37,7 +42,11 @@ export function AdminShell() {
             </NavLink>
           ))}
         </nav>
-        <ApiStatus className="hidden px-5 pb-5 md:flex" />
+        <div className="hidden flex-col gap-3 border-t border-sidebar-border px-5 py-4 md:flex">
+          <span className="truncate text-sm font-medium">{user.name}</span>
+          <LogoutButton className="-ml-2.5 self-start" />
+          <ApiStatus />
+        </div>
       </aside>
       <main className="mx-auto w-full max-w-6xl px-5 py-8 md:px-10 md:py-10">
         <Outlet />

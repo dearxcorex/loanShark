@@ -59,6 +59,26 @@ bun run db:migrate    # apply pending migrations
 
 The server also applies pending migrations on startup.
 
+## Accounts & login
+
+Users log in with phone + password at `/login`. Admins land on `/admin`, borrowers on `/me`.
+
+Create the first admin (the password is read only from the environment, never from argv):
+
+```sh
+ADMIN_PASSWORD='choose-a-long-one' bun run seed:admin -- --name "ชื่อผู้ดูแล" --phone 0812345678
+```
+
+- Sessions are rows in `sessions` (7 days). The browser holds only an httpOnly, SameSite=Lax `session` cookie
+  (`Secure` when `NODE_ENV=production`, which the Docker image sets — so the image must be served over HTTPS,
+  or browsers will drop the cookie and login silently fails). Logout deletes the row.
+- Passwords are hashed with `Bun.password` (argon2id).
+- 5 failed logins for the same phone + IP within 15 minutes lock that pair out for 15 minutes (in memory, per process).
+  Behind a reverse proxy, set `TRUST_PROXY=1`; otherwise every client shares the proxy's IP and one person's failed
+  attempts lock that phone out for everyone.
+- API routes opt in to guards with `{ requireUser: true }` or `{ requireAdmin: true }` (`apps/api/src/auth/guards.ts`):
+  no session → 401, wrong role → 403.
+
 ## Build & run (production)
 
 One image, one Elysia process: it serves `/api/*` and the built SPA, falling back to `index.html` for client-side routes.
@@ -75,6 +95,7 @@ Environment variables:
 | `PORT`          | `3000`                   | HTTP port                                   |
 | `DATABASE_PATH` | `/data/loanshark.db`     | SQLite file; mount `/data` as a volume      |
 | `WEB_DIST`      | `/app/apps/web/dist`     | Built SPA; unset in dev (Vite serves it)    |
+| `TRUST_PROXY`   | unset                    | `1` behind a reverse proxy, so login rate limiting uses `X-Forwarded-For` |
 
 Without Docker: `bun run build` builds the SPA, then `WEB_DIST=$PWD/apps/web/dist bun run start`
 (the API runs from `apps/api`, so relative `WEB_DIST`/`DATABASE_PATH` resolve from there).

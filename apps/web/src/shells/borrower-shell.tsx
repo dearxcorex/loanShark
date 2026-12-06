@@ -1,5 +1,6 @@
 import { History, House, Upload } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
+import { LogoutButton } from "@/components/logout-button";
 import { cn } from "@/lib/utils";
 import { t } from "@/strings";
 
@@ -19,9 +20,9 @@ const tab = ({ isActive }: { isActive: boolean }) =>
 export function BorrowerShell() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background">
-      <header className="flex items-baseline justify-between border-b border-border px-5 py-4">
+      <header className="flex items-center justify-between border-b border-border px-5 py-3">
         <span className="font-display text-lg font-semibold tracking-display">{t.app.name}</span>
-        <span className="text-xs text-muted-foreground">{t.borrower.shellLabel}</span>
+        <LogoutButton className="-mr-2.5" />
       </header>
       <main className="flex-1 px-5 py-6 pb-24">
         <Outlet />

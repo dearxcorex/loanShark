@@ -4,4 +4,8 @@ export const config = {
   databasePath: process.env.DATABASE_PATH || "./data/loanshark.db",
   /** Built SPA directory. Unset in dev, where Vite serves the web app. */
   webDist: process.env.WEB_DIST || undefined,
+  /** Session cookies are `Secure` in production (served over HTTPS). */
+  secureCookies: process.env.NODE_ENV === "production",
+  /** Set TRUST_PROXY=1 behind a reverse proxy so login rate limiting sees real client IPs. */
+  trustProxy: process.env.TRUST_PROXY === "1",
 };
