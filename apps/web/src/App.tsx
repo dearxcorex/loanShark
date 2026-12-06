@@ -1,24 +1,30 @@
-import { useEffect, useState } from "react";
-import { api } from "./api";
-
-type Health = { state: "loading" } | { state: "ok" } | { state: "error"; message: string };
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { Toaster } from "@/components/ui/sonner";
+import { HomePage } from "@/pages/home-page";
+import { PlaceholderPage } from "@/pages/placeholder-page";
+import { UiKitPage } from "@/pages/ui-kit-page";
+import { AdminShell, adminNav } from "@/shells/admin-shell";
+import { BorrowerShell, borrowerNav } from "@/shells/borrower-shell";
 
 export function App() {
-  const [health, setHealth] = useState<Health>({ state: "loading" });
-
-  useEffect(() => {
-    api.health.get().then(({ data, error }) => {
-      if (data?.status === "ok" && data.db === "ok") setHealth({ state: "ok" });
-      else setHealth({ state: "error", message: error ? String(error.status) : "unexpected response" });
-    });
-  }, []);
-
   return (
-    <main>
-      <h1>LoanShark</h1>
-      {health.state === "loading" && <p>กำลังตรวจสอบ…</p>}
-      {health.state === "ok" && <p>API OK</p>}
-      {health.state === "error" && <p>API error: {health.message}</p>}
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route index element={<HomePage />} />
+        <Route path="admin" element={<AdminShell />}>
+          {adminNav.map(({ to, label }) => (
+            <Route key={to} path={to} element={<PlaceholderPage title={label} />} />
+          ))}
+          {import.meta.env.DEV && <Route path="ui" element={<UiKitPage />} />}
+        </Route>
+        <Route path="me" element={<BorrowerShell />}>
+          {borrowerNav.map(({ to, label }) => (
+            <Route key={to} path={to} element={<PlaceholderPage title={label} />} />
+          ))}
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <Toaster position="top-center" />
+    </BrowserRouter>
   );
 }

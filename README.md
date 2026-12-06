@@ -29,6 +29,18 @@ bun run dev      # API on :3000 (bun --watch) + web on :5173 (Vite HMR)
 Open http://localhost:5173. Vite proxies `/api/*` to the API, so the browser only ever talks to one origin.
 Vite does not typecheck — run `bun run typecheck` (also part of `bun run build`) to catch API/web contract breaks.
 
+## UI
+
+- Theme: Hallmark **Furrow**. Raw tokens (`--furrow-*`) live once in `apps/web/src/index.css` and are mapped
+  onto shadcn/ui variables and Tailwind utilities. Components use semantic classes only (`bg-primary`,
+  `text-destructive`, `shadow-card`, …), never literal colours.
+- Fonts: Red Hat Display / Text / Mono, with IBM Plex Sans Thai as the Thai fallback in every stack (self-hosted via Fontsource).
+- Components: shadcn/ui in `apps/web/src/components/ui` (add more with `bunx shadcn@latest add <name>` from `apps/web`).
+  App-level pieces: `StatusBadge`, `Money` (uses `formatSatang` from shared), `DatePicker`.
+- Copy: all Thai UI text lives in `apps/web/src/strings.ts`.
+- Shells: admin at `/admin/*` (sidebar, desktop-first), borrower at `/me/*` (mobile-first, bottom tabs).
+  In dev, `/admin/ui` shows a gallery of every base component.
+
 ## Test & typecheck
 
 ```sh
