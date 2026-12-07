@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApp } from "./app";
 import { openDb } from "./db/client";
+import { openMigratedDb } from "./db/migrate";
 
 const get = (app: ReturnType<typeof createApp>, path: string) =>
   app.handle(new Request(`http://localhost${path}`));
@@ -25,6 +26,20 @@ describe("API", () => {
 
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "not_found" });
+  });
+
+  // `app.handle()` skips Bun's native router, so this needs a real server: with it, Elysia's coercion of
+  // typed path params (`t.Integer` ids) threw "Attempting to change configurable attribute…" → 500.
+  test("a listening server validates typed path params instead of failing with 500", async () => {
+    const app = createApp({ db: openMigratedDb(":memory:") }).listen(0);
+    try {
+      const base = `http://localhost:${app.server?.port}`;
+      const res = await fetch(`${base}/api/me/loans/1`);
+      expect(res.status).toBe(401);
+      expect((await fetch(`${base}/api/admin/loans/1`)).status).toBe(401);
+    } finally {
+      await app.stop();
+    }
   });
 });
 

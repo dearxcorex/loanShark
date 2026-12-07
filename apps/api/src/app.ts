@@ -6,6 +6,7 @@ import { authRoutes } from "./auth/routes";
 import { borrowerRoutes } from "./borrowers/routes";
 import type { Db } from "./db/client";
 import { loanRoutes } from "./loans/routes";
+import { myLoanRoutes } from "./me/routes";
 import { spa } from "./spa";
 
 export type AppDeps = {
@@ -32,13 +33,17 @@ export function createApp({
     .use(authRoutes({ db, now, secureCookies, trustProxy }))
     .use(borrowerRoutes({ db, now }))
     .use(loanRoutes({ db, now }))
+    .use(myLoanRoutes({ db, now }))
     .get("/health", () => {
       db.get(sql`select 1`);
       return { status: "ok" as const, db: "ok" as const };
     })
     .get("/admin/me", ({ user }) => publicUser(user), { requireAdmin: true });
 
-  return new Elysia()
+  // systemRouter: false — with Bun's native router, Elysia receives a `params` object it cannot redefine, and every
+  // route with a typed path param (`t.Integer` ids) fails with a 500 (Elysia 1.4.32, Bun 1.3–1.4). Elysia's own
+  // router has no such problem. Covered by app.test.ts.
+  return new Elysia({ systemRouter: false })
     .onError(({ code, status }) => {
       if (code === "NOT_FOUND") return status(404, { error: "not_found" as const });
     })
