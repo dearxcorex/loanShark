@@ -3,6 +3,7 @@ import { RequireRole, RoleHomeRedirect } from "@/auth/require-role";
 import { SessionProvider } from "@/auth/session";
 import { Toaster } from "@/components/ui/sonner";
 import { AdminHomePage } from "@/pages/admin-home-page";
+import { AuditLogPage } from "@/pages/audit/audit-log-page";
 import { BorrowerDetailPage } from "@/pages/borrowers/borrower-detail-page";
 import { BorrowerListPage } from "@/pages/borrowers/borrower-list-page";
 import { BorrowerNewPage } from "@/pages/borrowers/borrower-new-page";
@@ -45,8 +46,9 @@ export function App() {
             <Route path="loans/new" element={<LoanNewPage />} />
             <Route path="loans/:id" element={<LoanDetailPage />} />
             <Route path="slips" element={<SlipReviewPage />} />
+            <Route path="audit" element={<AuditLogPage />} />
             {adminNav
-              .filter(({ to }) => !["/admin", "/admin/borrowers", "/admin/loans", "/admin/slips"].includes(to))
+              .filter(({ to }) => !["/admin", "/admin/borrowers", "/admin/loans", "/admin/slips", "/admin/audit"].includes(to))
               .map(({ to, label }) => (
                 <Route key={to} path={to} element={<PlaceholderPage title={label} />} />
               ))}

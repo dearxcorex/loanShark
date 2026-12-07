@@ -69,3 +69,4 @@ export {
   type UploadType,
   uploadError,
 } from "./upload.ts";
+export { AUDIT_ACTIONS, AUDIT_ENTITIES, AUDIT_PAGE_SIZE, type AuditAction, type AuditEntity } from "./audit.ts";

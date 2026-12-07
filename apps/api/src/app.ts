@@ -1,6 +1,7 @@
 import { API_BASE_PATH, MAX_UPLOAD_BYTES } from "@loanshark/shared";
 import { sql } from "drizzle-orm";
 import { Elysia } from "elysia";
+import { auditRoutes } from "./audit/routes";
 import { authGuards, publicUser } from "./auth/guards";
 import { authRoutes } from "./auth/routes";
 import { borrowerRoutes } from "./borrowers/routes";
@@ -46,6 +47,7 @@ export function createApp({
     .use(slipRoutes({ db, now, store }))
     .use(slipReviewRoutes({ db, now }))
     .use(dashboardRoutes({ db, now }))
+    .use(auditRoutes({ db, now }))
     .get("/health", () => {
       db.get(sql`select 1`);
       return { status: "ok" as const, db: "ok" as const };
