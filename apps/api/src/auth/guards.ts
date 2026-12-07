@@ -13,7 +13,7 @@ export function publicUser(user: User) {
 /**
  * Route guards as Elysia macros. Add one to a route's options; the handler then receives the signed-in `user`
  * and the request's `sessionToken`.
- * - `requireAdmin` / `requireUser`: signed in, and has set their own password.
+ * - `requireAdmin` / `requireBorrower` / `requireUser`: signed in (as that role), and has set their own password.
  * - `requireSession`: signed in, even with a temporary password. Only for the few routes needed to change it.
  * No valid session → 401. Wrong role → 403 `forbidden`. Temporary password → 403 `password_change_required`.
  */
@@ -35,5 +35,6 @@ export function authGuards({ db, now }: AuthDeps) {
     requireSession: { resolve: guard({ allowTemporaryPassword: true }) },
     requireUser: { resolve: guard({}) },
     requireAdmin: { resolve: guard({ role: "admin" }) },
+    requireBorrower: { resolve: guard({ role: "borrower" }) },
   });
 }

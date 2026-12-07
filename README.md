@@ -76,7 +76,7 @@ ADMIN_PASSWORD='choose-a-long-one' bun run seed:admin -- --name "ชื่อผ
 - 5 failed logins for the same phone + IP within 15 minutes lock that pair out for 15 minutes (in memory, per process).
   Behind a reverse proxy, set `TRUST_PROXY=1`; otherwise every client shares the proxy's IP and one person's failed
   attempts lock that phone out for everyone.
-- API routes opt in to guards with `{ requireUser: true }` or `{ requireAdmin: true }` (`apps/api/src/auth/guards.ts`):
+- API routes opt in to guards with `{ requireUser: true }`, `{ requireAdmin: true }` or `{ requireBorrower: true }` (`apps/api/src/auth/guards.ts`):
   no session → 401, wrong role → 403 `forbidden`.
 - A user on a temporary password (`must_change_pw`) gets 403 `password_change_required` from every guarded route
   except the few marked `{ requireSession: true }` (`/auth/me`, `/auth/change-password`). The SPA sends them to
@@ -105,6 +105,26 @@ the API, so the preview is exactly what gets saved:
 - Limits: principal ≤ 100 million baht, rate ≤ 1,000% per period, 1–1,000 instalments (`loanTermsError`).
 
 The loan, its instalments and the `loan.created` audit entry are written in one transaction.
+
+## Borrower home & due alerts
+
+Borrowers see their loans at `/me` (API: `GET /api/me/loans`) and each schedule at `/me/loans/:id`
+(`GET /api/me/loans/:id`). These routes use the `requireBorrower` guard, so admins get 403. Every query is
+scoped to the signed-in borrower, so another borrower's loan is a 404, the same as a loan that doesn't exist.
+The admin's loan note is never sent to the borrower.
+
+Due states come from `dueState` / `dueAlert` in `packages/shared/src/due.ts` and are worked out per request. There
+is no cron. They are judged by the **Bangkok** calendar date:
+
+- `overdue`: the due date is before today and the instalment isn't fully paid (a part-paid one still counts)
+- `due_today`, or `due_soon` within `DUE_SOON_DAYS` (3) days; anything later is `upcoming`
+- The banner shows the single most urgent instalment across active loans (the earliest due date still owed)
+  and the amount still owed on it.
+
+Only `active` loans alert. Settled, written-off and cancelled loans are listed under history.
+
+The web client creates Eden Treaty with `parseDate: false`. Otherwise Eden turns any date-like string,
+including `YYYY-MM-DD` due dates, into a `Date` at runtime while the types still say `string`.
 
 ## Audit log
 

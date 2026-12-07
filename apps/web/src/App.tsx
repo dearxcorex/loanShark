@@ -3,7 +3,6 @@ import { RequireRole, RoleHomeRedirect } from "@/auth/require-role";
 import { SessionProvider } from "@/auth/session";
 import { Toaster } from "@/components/ui/sonner";
 import { AdminHomePage } from "@/pages/admin-home-page";
-import { BorrowerHomePage } from "@/pages/borrower-home-page";
 import { BorrowerDetailPage } from "@/pages/borrowers/borrower-detail-page";
 import { BorrowerListPage } from "@/pages/borrowers/borrower-list-page";
 import { BorrowerNewPage } from "@/pages/borrowers/borrower-new-page";
@@ -12,6 +11,8 @@ import { LoanDetailPage } from "@/pages/loans/loan-detail-page";
 import { LoanListPage } from "@/pages/loans/loan-list-page";
 import { LoanNewPage } from "@/pages/loans/loan-new-page";
 import { LoginPage } from "@/pages/login-page";
+import { BorrowerHomePage } from "@/pages/me/borrower-home-page";
+import { MyLoanPage } from "@/pages/me/my-loan-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
 import { UiKitPage } from "@/pages/ui-kit-page";
 import { AdminShell, adminNav } from "@/shells/admin-shell";
@@ -56,6 +57,7 @@ export function App() {
             }
           >
             <Route index element={<BorrowerHomePage />} />
+            <Route path="loans/:id" element={<MyLoanPage />} />
             {borrowerNav
               .filter(({ to }) => to !== "/me")
               .map(({ to, label }) => (
