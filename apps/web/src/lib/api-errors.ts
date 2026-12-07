@@ -41,6 +41,10 @@ export function apiErrorMessage(code: string | undefined): string {
     case "amount_below_paid":
     case "invalid_due_date":
     case "due_dates_out_of_order":
+    case "invalid_bank_name":
+    case "invalid_account_name":
+    case "invalid_account_number":
+    case "invalid_promptpay_id":
       return t.errors[code];
     case "file_too_large":
       return t.errors.file_too_large(MAX_UPLOAD_MB);
@@ -76,4 +80,8 @@ export const fieldForError: Record<string, string> = {
   file_too_large: "slip",
   duplicate_slip: "slip",
   reason_required: "reason",
+  invalid_bank_name: "bankName",
+  invalid_account_name: "accountName",
+  invalid_account_number: "accountNumber",
+  invalid_promptpay_id: "promptPayId",
 };

@@ -13,11 +13,15 @@ export const AUDIT_ACTIONS = [
   "payment.manual_recorded",
   "payment.approved",
   "payment.rejected",
+  "settings.updated",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
-/** Kind of record an audit entry is about. Payment actions are recorded against their loan, with `paymentId` in the data. */
-export const AUDIT_ENTITIES = ["user", "loan"] as const;
+/**
+ * Kind of record an audit entry is about. Payment actions are recorded against their loan, with `paymentId` in the
+ * data. `settings` entries have no record id.
+ */
+export const AUDIT_ENTITIES = ["user", "loan", "settings"] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
 /** Audit entries per page in the admin viewer. */

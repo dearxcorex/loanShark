@@ -210,6 +210,7 @@ export function AuditLogPage() {
 
 /** Links to what the entry is about: the borrower, and for loan entries the loan (payments are shown on their loan). */
 function SubjectLinks({ entry }: { entry: AuditEntry }) {
+  if (entry.entity === "settings") return <span>{copy.entity.settings}</span>;
   if (entry.entityId === null) return <span className="text-muted-foreground">{copy.noData}</span>;
   const linkClass = "hover:underline";
   const borrower = entry.subject && (

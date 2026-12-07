@@ -5,6 +5,7 @@ import { api } from "@/api";
 import { useSignedInUser } from "@/auth/session";
 import { FormAlert } from "@/components/form-alert";
 import { Money } from "@/components/money";
+import { PaymentDetailsCard } from "@/components/payment-details-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatThaiDay } from "@/lib/dates";
@@ -101,6 +102,8 @@ function Overview({ overview: { alert, active, history } }: { overview: MyOvervi
           </CardContent>
         </Card>
       )}
+
+      {active.length > 0 && <PaymentDetailsCard />}
 
       {active.length > 0 && (
         <LoanSection title={copy.activeLoans}>

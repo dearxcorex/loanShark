@@ -167,3 +167,9 @@ export const paymentAllocations = sqliteTable(
     index("payment_allocations_installment_id_idx").on(table.installmentId),
   ],
 );
+
+/** App-wide settings set by the admin, one row per key (payment details: see `settings/payment-details.ts`). */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});

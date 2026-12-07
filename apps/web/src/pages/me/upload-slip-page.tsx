@@ -3,10 +3,8 @@ import {
   bangkokDate,
   formatSatang,
   isIsoDate,
-  MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MB,
   parseBaht,
-  sniffUploadType,
   UPLOAD_ACCEPT,
   satangToBahtInput,
 } from "@loanshark/shared";
@@ -19,6 +17,7 @@ import { z } from "zod";
 import { api } from "@/api";
 import { DatePicker } from "@/components/date-picker";
 import { FormAlert } from "@/components/form-alert";
+import { PaymentDetailsCard } from "@/components/payment-details-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -27,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiErrorCode, apiErrorMessage, fieldForError } from "@/lib/api-errors";
 import { bangkokInstant, bangkokTime, dateToIsoDate, isoDateToDate } from "@/lib/dates";
 import { paymentAmountField } from "@/lib/form-fields";
+import { checkUploadFile } from "@/lib/upload-check";
 import { t } from "@/strings";
 import type { MyLoanSummary } from "./my-loan-parts";
 
@@ -35,7 +35,7 @@ const copy = t.slipUpload;
 const schema = z.object({
   loanId: z.string().min(1, copy.noActiveLoans),
   slip: z.custom<File>((v) => v instanceof File, copy.slipRequired).superRefine(async (file, ctx) => {
-    const problem = await checkSlip(file);
+    const problem = await checkUploadFile(file);
     if (problem) ctx.addIssue({ code: "custom", message: problem });
   }),
   amount: paymentAmountField(),
@@ -149,6 +149,7 @@ export function UploadSlipPage() {
           </CardHeader>
         </Card>
       )}
+      {loans.status === "ready" && loans.active.length > 0 && <PaymentDetailsCard />}
       {loans.status === "ready" && loans.active.length > 0 && (
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
           <FormAlert message={failure} />
@@ -194,7 +195,7 @@ export function UploadSlipPage() {
                     invalid={fieldState.invalid}
                     onPick={async (file) => {
                       field.onChange(file);
-                      const problem = await checkSlip(file);
+                      const problem = await checkUploadFile(file);
                       if (problem) form.setError("slip", { message: problem });
                       else form.clearErrors("slip");
                     }}
@@ -284,12 +285,6 @@ function nowInBangkok() {
   return { date: bangkokDate(now), time: bangkokTime(now) };
 }
 
-/** The same checks the server makes, so a wrong file is caught before it is sent: size, then type by content. */
-async function checkSlip(file: File): Promise<string | null> {
-  if (file.size > MAX_UPLOAD_BYTES) return t.errors.file_too_large(MAX_UPLOAD_MB);
-  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-  return sniffUploadType(head) ? null : t.errors.invalid_file_type;
-}
 
 /**
  * A big tap target that opens the phone's camera/gallery picker, then shows the chosen slip: an image preview,

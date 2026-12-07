@@ -12,6 +12,7 @@ import { config } from "./config";
 import { myLoanRoutes } from "./me/routes";
 import { slipReviewRoutes } from "./payments/slip-review-routes";
 import { slipRoutes } from "./payments/slip-routes";
+import { settingsRoutes } from "./settings/routes";
 import { spa } from "./spa";
 import { fileStore } from "./uploads/file-store";
 
@@ -48,6 +49,7 @@ export function createApp({
     .use(slipReviewRoutes({ db, now }))
     .use(dashboardRoutes({ db, now }))
     .use(auditRoutes({ db, now }))
+    .use(settingsRoutes({ db, now, store }))
     .get("/health", () => {
       db.get(sql`select 1`);
       return { status: "ok" as const, db: "ok" as const };

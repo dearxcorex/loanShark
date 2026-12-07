@@ -1,5 +1,6 @@
 import { Elysia, t } from "elysia";
 import { type AuthDeps, authGuards } from "../auth/guards";
+import { fileResponse } from "../uploads/file-response";
 import type { FileStore } from "../uploads/file-store";
 import { PaymentInputError } from "./payments";
 import { DuplicateSlipError, SlipFileError, SlipNotFoundError, slipService } from "./slips";
@@ -41,14 +42,7 @@ export function slipRoutes({ db, now, store }: AuthDeps & { store: FileStore }) 
       "/payments/:id/slip",
       async ({ user, params }) => {
         const { file, mime } = await slips.slipFile(user, params.id);
-        return new Response(file, {
-          headers: {
-            "content-type": mime,
-            "content-disposition": "inline",
-            "x-content-type-options": "nosniff",
-            "cache-control": "private, no-store",
-          },
-        });
+        return fileResponse(file, mime);
       },
       { requireUser: true, params: idParams },
     );
