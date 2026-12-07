@@ -20,7 +20,8 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
     DATABASE_PATH=/data/loanshark.db \
-    WEB_DIST=/app/apps/web/dist
+    WEB_DIST=/app/apps/web/dist \
+    BACKUP_DIR=/backups
 COPY package.json bun.lock tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
@@ -29,8 +30,10 @@ RUN bun install --frozen-lockfile --production
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 COPY --from=build /app/apps/web/dist apps/web/dist
-RUN mkdir -p /data && chown bun:bun /data
+RUN mkdir -p /data /backups && chown bun:bun /data /backups
 USER bun
-VOLUME /data
+VOLUME ["/data", "/backups"]
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["bun", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["bun", "apps/api/src/server.ts"]

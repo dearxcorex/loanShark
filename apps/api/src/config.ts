@@ -1,4 +1,5 @@
 import { dirname, join } from "node:path";
+import { DEFAULT_KEEP } from "./backup/backup";
 
 const databasePath = process.env.DATABASE_PATH || "./data/loanshark.db";
 
@@ -8,6 +9,10 @@ export const config = {
   databasePath,
   /** Uploaded slips. Defaults to `uploads/` next to the database, so the same volume holds both. */
   uploadDir: process.env.UPLOAD_DIR || join(dirname(databasePath), "uploads"),
+  /** Where `bun run backup` writes archives. Defaults to `backups/` next to the database. */
+  backupDir: process.env.BACKUP_DIR || join(dirname(databasePath), "backups"),
+  /** How many backup archives to keep (newest first). */
+  backupKeep: Number(process.env.BACKUP_KEEP || DEFAULT_KEEP),
   /** Built SPA directory. Unset in dev, where Vite serves the web app. */
   webDist: process.env.WEB_DIST || undefined,
   /** Session cookies are `Secure` in production (served over HTTPS). */

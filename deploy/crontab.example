@@ -1,0 +1,5 @@
+# Nightly LoanShark backup at 03:00 server time. Most VPSes run on UTC: use `0 20 * * *` there for 03:00 Bangkok. Install with `crontab -e` as a user that can run docker.
+# Adjust the path to where docker-compose.yml lives. -T: no TTY under cron.
+0 3 * * * cd /opt/loanshark && docker compose exec -T app bun run backup >> /var/log/loanshark-backup.log 2>&1
+# Optional off-site copy afterwards: mirror the backups volume (pruned archives disappear too), then sync it elsewhere.
+# 30 3 * * * cd /opt/loanshark && rm -rf ./backups && docker compose cp app:/backups ./backups && rsync -a --delete ./backups/ backup-host:loanshark/

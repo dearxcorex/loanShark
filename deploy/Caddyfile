@@ -1,0 +1,22 @@
+# HTTPS in front of LoanShark. Caddy gets and renews a Let's Encrypt certificate for $DOMAIN automatically
+# (the DNS A/AAAA record must point at this server and ports 80 + 443 must be open).
+# With DOMAIN=localhost (the default) Caddy uses its own local CA instead — handy for trying the stack out.
+
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	# Add `Strict-Transport-Security "max-age=31536000"` here once the real domain works over HTTPS.
+	# It is left out so the localhost default does not pin every localhost port to HTTPS in your browser.
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Slips are at most 5 MB; leave room for the multipart envelope.
+	request_body {
+		max_size 8MB
+	}
+
+	reverse_proxy app:3000
+}

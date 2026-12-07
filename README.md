@@ -209,6 +209,93 @@ Environment variables:
 | `WEB_DIST`      | `/app/apps/web/dist`     | Built SPA; unset in dev (Vite serves it)    |
 | `TRUST_PROXY`   | unset                    | `1` behind a reverse proxy, so login rate limiting uses `X-Forwarded-For` |
 | `UPLOAD_DIR`    | `/data/uploads`          | Uploaded slips; private, never served statically |
+| `NODE_ENV`      | `production`             | `production` makes the session cookie `Secure` (HTTPS only) |
+| `BACKUP_DIR`    | `/backups`               | Where `bun run backup` writes archives (outside the image: `backups/` next to the database) |
+| `BACKUP_KEEP`   | `14`                     | How many backup archives to keep                |
+| `ADMIN_PASSWORD`| unset                    | Only read by `seed:admin`, once, to create the first admin |
+
+There is no session secret: sessions are random tokens stored in the database, so nothing else needs to be kept safe
+besides the `/data` volume itself.
 
 Without Docker: `bun run build` builds the SPA, then `WEB_DIST=$PWD/apps/web/dist bun run start`
 (the API runs from `apps/api`, so relative `WEB_DIST`/`DATABASE_PATH` resolve from there).
+
+## Deploy
+
+On a VPS with Docker and Docker Compose, from a clone of this repo (e.g. in `/opt/loanshark`):
+
+1. Point a DNS record (A/AAAA) for your domain at the server and open ports 80 and 443.
+2. `cp .env.example .env` and set `DOMAIN` (and `BACKUP_KEEP` if 14 nightly backups is not what you want).
+3. `docker compose up -d --build`
+
+That starts two containers ([`docker-compose.yml`](docker-compose.yml)):
+
+- **app**: the LoanShark image with `NODE_ENV=production` and `TRUST_PROXY=1`. It applies pending migrations on
+  start. Its port is not published; only Caddy reaches it. Named volumes keep the data across rebuilds:
+  `loanshark-data` (`/data`: the database and `uploads/`) and `loanshark-backups` (`/backups`).
+- **caddy**: HTTPS in front of the app ([`deploy/Caddyfile`](deploy/Caddyfile)). It gets and renews a Let's Encrypt
+  certificate for `DOMAIN` automatically and keeps it in the `caddy-data` volume. Without a `DOMAIN` it serves
+  `https://localhost` with its own local CA (the browser will warn), which is enough to try the stack out.
+
+Create the first admin (`read -s` keeps the password out of your shell history):
+
+```sh
+read -s ADMIN_PASSWORD && export ADMIN_PASSWORD
+docker compose exec -e ADMIN_PASSWORD app bun run seed:admin -- --name "ชื่อผู้ดูแล" --phone 0812345678
+unset ADMIN_PASSWORD
+```
+
+Updating: `git pull && docker compose up -d --build`. The volumes stay; new migrations run when the app starts.
+Take a backup first.
+
+Never `docker compose down -v`: `-v` deletes the volumes, and with them every loan, payment and slip.
+
+## Backup & restore
+
+`bun run backup` ([`apps/api/src/backup/backup.ts`](apps/api/src/backup/backup.ts)) writes one archive,
+`loanshark-YYYYMMDD-HHMMSS.tar.gz` (Bangkok time), to `BACKUP_DIR`, then deletes all but the newest `BACKUP_KEEP`.
+The archive holds:
+
+- `loanshark.db`: a consistent snapshot made with SQLite's `VACUUM INTO`, not a copy of the file. It is safe to run
+  while the app is serving, and nothing in the WAL is lost.
+- `uploads/`: every slip and the payment QR. It is archived after the snapshot, so every file the snapshot refers to is
+  included. A slip uploaded in between is in the archive but not in the database, and does no harm.
+
+Run it nightly from the host's crontab ([`deploy/crontab.example`](deploy/crontab.example)):
+
+```cron
+0 3 * * * cd /opt/loanshark && docker compose exec -T app bun run backup >> /var/log/loanshark-backup.log 2>&1
+```
+
+The time is the server's: on a UTC server, `0 20 * * *` is 03:00 in Bangkok.
+
+Archives hold everything in the database, including password hashes and live session tokens. Keep off-site copies
+somewhere only you can read, and encrypt them if they leave machines you control.
+
+Archives in the `loanshark-backups` volume sit on the same disk as the data. Copy them off the server too:
+`rm -rf ./backups && docker compose cp app:/backups ./backups` mirrors them into `./backups` (git-ignored), which you
+can then sync somewhere else.
+
+### Restore
+
+`bun run restore -- <archive>` unpacks the archive and runs `PRAGMA integrity_check` on its database. Only if that
+passes does it replace the database (and remove any stale `-wal`/`-shm` files) and the whole `uploads/` directory.
+**The app must be stopped**, or it will keep writing to the old database.
+
+```sh
+docker compose stop app
+docker compose run --rm --no-deps -v "$PWD/backups/loanshark-20261207-030000.tar.gz:/restore.tar.gz:ro" \
+  app bun run restore -- /restore.tar.gz
+docker compose start app      # or `up -d` on a fresh machine
+```
+
+On a fresh machine, do steps 1–2 of [Deploy](#deploy), run the `restore` command above (it builds the image and
+creates the volumes), then `docker compose up -d --build`. Sessions are in the database, so users stay signed in
+across a restore unless their session has expired.
+
+Tested on 2026-12-07: data and the QR file survived `docker compose up -d --build --force-recreate`. A backup taken
+from the running stack, restored into a separate Compose project with new, empty volumes, gave a working app with the
+same admin login, payment details and the QR file byte for byte.
+
+Outside Docker, the same commands work against `DATABASE_PATH` / `UPLOAD_DIR` / `BACKUP_DIR`. They run from
+`apps/api`, so give `restore` an absolute archive path.

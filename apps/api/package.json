@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun src/db/migrate-cli.ts",
-    "seed:admin": "bun src/db/seed-admin-cli.ts"
+    "seed:admin": "bun src/db/seed-admin-cli.ts",
+    "backup": "bun src/backup/backup-cli.ts",
+    "restore": "bun src/backup/restore-cli.ts"
   },
   "dependencies": {
     "@loanshark/shared": "workspace:*",

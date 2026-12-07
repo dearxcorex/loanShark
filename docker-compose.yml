@@ -1,0 +1,39 @@
+# Production: `docker compose up -d --build` on the VPS. See README "Deploy".
+services:
+  app:
+    build: .
+    image: loanshark:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production # Secure session cookies — the site must be reached over HTTPS (Caddy below)
+      TRUST_PROXY: "1" # Caddy sets X-Forwarded-For; login rate limiting needs the real client IP
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - loanshark-data:/data # SQLite database + uploaded slips (/data/uploads)
+      - loanshark-backups:/backups # nightly archives from `bun run backup`
+    # No published port: only Caddy talks to the app.
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates — keep across rebuilds to avoid hitting Let's Encrypt rate limits
+      - caddy-config:/config
+
+volumes:
+  loanshark-data:
+  loanshark-backups:
+  caddy-data:
+  caddy-config:
