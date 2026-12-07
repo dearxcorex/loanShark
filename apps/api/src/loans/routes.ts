@@ -1,6 +1,7 @@
 import { FREQUENCIES, INTEREST_PERIODS, LOAN_STATUSES } from "@loanshark/shared";
 import { Elysia, t } from "elysia";
 import { type AuthDeps, authGuards } from "../auth/guards";
+import { oneOf } from "../schema";
 import { PaymentInputError, PaymentLoanNotFoundError, paymentService } from "../payments/payments";
 import { LoanActionError, loanLifecycleService } from "./lifecycle";
 import { LoanInputError, LoanNotFoundError, loanService } from "./loans";
@@ -27,7 +28,7 @@ export function loanRoutes({ db, now }: AuthDeps) {
       requireAdmin: true,
       query: t.Object({
         borrowerId: t.Optional(t.Integer({ minimum: 1 })),
-        status: t.Optional(t.UnionEnum(LOAN_STATUSES)),
+        status: t.Optional(oneOf(LOAN_STATUSES)),
       }),
     })
     .post("/", ({ body, user, status }) => status(201, loanSvc.create(user.id, body)), {

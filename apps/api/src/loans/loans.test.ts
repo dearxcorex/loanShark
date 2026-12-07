@@ -131,6 +131,21 @@ describe("list and detail", () => {
     expect(await principals("?status=settled")).toEqual([]);
   });
 
+  test("with no status filter, the list includes closed loans too", async () => {
+    const { createLoan, request, cookie } = await withBorrower();
+    const active = (await (await createLoan({ principalSatang: 100_000 })).json()) as { id: number };
+    const cancelled = (await (await createLoan({ principalSatang: 200_000 })).json()) as { id: number };
+    const cancel = await request(`/api/admin/loans/${cancelled.id}/cancel`, { method: "POST", cookie, json: { reason: "ทดสอบ" } });
+    expect(cancel.status).toBe(200);
+
+    const res = await request("/api/admin/loans", { cookie });
+    const list = (await res.json()) as { id: number; status: string }[];
+    expect(list.map((l) => [l.id, l.status])).toEqual([
+      [cancelled.id, "cancelled"],
+      [active.id, "active"],
+    ]);
+  });
+
   test("the list shows each loan's borrower and total but not its schedule", async () => {
     const { createLoan, request, cookie } = await withBorrower();
     await createLoan();
