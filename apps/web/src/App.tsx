@@ -16,6 +16,7 @@ import { MyLoanPage } from "@/pages/me/my-loan-page";
 import { MyPaymentsPage } from "@/pages/me/my-payments-page";
 import { UploadSlipPage } from "@/pages/me/upload-slip-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
+import { SlipReviewPage } from "@/pages/slip-review/slip-review-page";
 import { UiKitPage } from "@/pages/ui-kit-page";
 import { AdminShell, adminNav } from "@/shells/admin-shell";
 import { BorrowerShell } from "@/shells/borrower-shell";
@@ -43,8 +44,9 @@ export function App() {
             <Route path="loans" element={<LoanListPage />} />
             <Route path="loans/new" element={<LoanNewPage />} />
             <Route path="loans/:id" element={<LoanDetailPage />} />
+            <Route path="slips" element={<SlipReviewPage />} />
             {adminNav
-              .filter(({ to }) => !["/admin", "/admin/borrowers", "/admin/loans"].includes(to))
+              .filter(({ to }) => !["/admin", "/admin/borrowers", "/admin/loans", "/admin/slips"].includes(to))
               .map(({ to, label }) => (
                 <Route key={to} path={to} element={<PlaceholderPage title={label} />} />
               ))}

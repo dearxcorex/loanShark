@@ -5,8 +5,8 @@ import {
   formatSatang,
   isIsoDate,
   isValidPaymentAmount,
-  MAX_PAYMENT_SATANG,
   parseBaht,
+  satangToBahtInput,
 } from "@loanshark/shared";
 import { Banknote } from "lucide-react";
 import { useState } from "react";
@@ -31,20 +31,20 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { apiErrorCode, apiErrorMessage, fieldForError } from "@/lib/api-errors";
 import { bangkokInstant, bangkokTime, dateToIsoDate, isoDateToDate } from "@/lib/dates";
+import { paymentAmountField } from "@/lib/form-fields";
 import { t } from "@/strings";
 import type { AdminLoan } from "./loan-parts";
 
 const copy = t.payments;
 
 const schema = z.object({
-  amount: z.string().refine((v) => isValidPaymentAmount(parseBaht(v) ?? 0), t.errors.invalid_amount(formatSatang(MAX_PAYMENT_SATANG))),
+  amount: paymentAmountField(),
   date: z.string().refine(isIsoDate, t.errors.invalid_transferred_at),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, t.errors.invalid_transferred_at),
   note: z.string().max(500),
 });
 type Form = z.infer<typeof schema>;
 
-const satangToBahtInput = (satang: number) => (satang / 100).toFixed(2);
 
 /**
  * Records a cash or other slip-less payment. Shows how it will be split across instalments (the same

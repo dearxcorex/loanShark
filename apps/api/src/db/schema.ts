@@ -122,7 +122,10 @@ export const payments = sqliteTable(
     submittedBy: integer("submitted_by")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
+    /** The amount applied. For a slip the admin corrected on approval, the corrected amount. */
     amountSatang: integer("amount_satang").notNull(),
+    /** What the borrower entered, kept only when the admin approved a different amount. Null otherwise. */
+    originalAmountSatang: integer("original_amount_satang"),
     /** When the money changed hands, as the payer reports it. */
     transferredAt: integer("transferred_at", { mode: "timestamp_ms" }).notNull(),
     slipPath: text("slip_path"),

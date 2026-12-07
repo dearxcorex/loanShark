@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatSatang, parseBaht, parsePercentToBp } from "./money";
+import { formatSatang, parseBaht, parsePercentToBp, satangToBahtInput } from "./money";
 
 describe("formatSatang", () => {
   test("formats satang as Thai baht with grouping and two decimals", () => {
@@ -54,5 +54,13 @@ describe("parsePercentToBp", () => {
     for (const input of ["", "-1", "x", "1.005"]) {
       expect(parsePercentToBp(input)).toBeNull();
     }
+  });
+});
+
+describe("satangToBahtInput", () => {
+  test("pre-fills a baht input that parseBaht reads back exactly", () => {
+    expect(satangToBahtInput(123450)).toBe("1234.50");
+    expect(satangToBahtInput(5)).toBe("0.05");
+    for (const satang of [1, 99, 100_000, 123_456_789]) expect(parseBaht(satangToBahtInput(satang))).toBe(satang);
   });
 });

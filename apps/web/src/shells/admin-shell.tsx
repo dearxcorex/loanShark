@@ -3,16 +3,18 @@ import { NavLink, Outlet } from "react-router";
 import { useSignedInUser } from "@/auth/session";
 import { ApiStatus } from "@/components/api-status";
 import { LogoutButton } from "@/components/logout-button";
+import { usePendingSlipCount } from "@/lib/pending-slips";
 import { cn } from "@/lib/utils";
 import { t } from "@/strings";
 
+/** `badge`: which live count, if any, is shown next to the item. */
 export const adminNav = [
-  { to: "/admin", label: t.admin.nav.dashboard, icon: LayoutDashboard, end: true },
-  { to: "/admin/borrowers", label: t.admin.nav.borrowers, icon: Users, end: false },
-  { to: "/admin/loans", label: t.admin.nav.loans, icon: FileText, end: false },
-  { to: "/admin/slips", label: t.admin.nav.slips, icon: ReceiptText, end: false },
-  { to: "/admin/audit", label: t.admin.nav.audit, icon: ScrollText, end: false },
-  { to: "/admin/settings", label: t.admin.nav.settings, icon: Settings, end: false },
+  { to: "/admin", label: t.admin.nav.dashboard, icon: LayoutDashboard, end: true, badge: null },
+  { to: "/admin/borrowers", label: t.admin.nav.borrowers, icon: Users, end: false, badge: null },
+  { to: "/admin/loans", label: t.admin.nav.loans, icon: FileText, end: false, badge: null },
+  { to: "/admin/slips", label: t.admin.nav.slips, icon: ReceiptText, end: false, badge: "pendingSlips" },
+  { to: "/admin/audit", label: t.admin.nav.audit, icon: ScrollText, end: false, badge: null },
+  { to: "/admin/settings", label: t.admin.nav.settings, icon: Settings, end: false, badge: null },
 ] as const;
 
 const navItem = ({ isActive }: { isActive: boolean }) =>
@@ -25,6 +27,7 @@ const navItem = ({ isActive }: { isActive: boolean }) =>
 /** Desktop-first admin layout: sidebar on wide screens, scrollable top nav on narrow ones. */
 export function AdminShell() {
   const user = useSignedInUser();
+  const counts = { pendingSlips: usePendingSlipCount() };
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
@@ -35,10 +38,11 @@ export function AdminShell() {
           <span className="hidden text-xs text-muted-foreground md:inline">{t.admin.shellLabel}</span>
         </div>
         <nav aria-label={t.admin.navLabel} className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-visible">
-          {adminNav.map(({ to, label, icon: Icon, end }) => (
+          {adminNav.map(({ to, label, icon: Icon, end, badge }) => (
             <NavLink key={to} to={to} end={end} className={navItem}>
               <Icon aria-hidden className="size-4" />
               {label}
+              {badge && <NavCount count={counts[badge]} label={t.slipReview.pendingCount} />}
             </NavLink>
           ))}
         </nav>
@@ -52,5 +56,18 @@ export function AdminShell() {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+/** A count pill on a nav item; nothing when the count is zero or not loaded yet. */
+function NavCount({ count, label }: { count: number | null; label: (n: number) => string }) {
+  if (!count) return null;
+  return (
+    <span
+      aria-label={label(count)}
+      className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums"
+    >
+      {count}
+    </span>
   );
 }

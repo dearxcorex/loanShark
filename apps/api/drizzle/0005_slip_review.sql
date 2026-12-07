@@ -1,0 +1,1 @@
+ALTER TABLE `payments` ADD `original_amount_satang` integer;

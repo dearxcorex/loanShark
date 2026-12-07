@@ -33,6 +33,8 @@ function myPaymentView(p: Payment) {
     id: p.id,
     loanId: p.loanId,
     amountSatang: p.amountSatang,
+    /** What the borrower entered, when the admin approved a different amount. */
+    originalAmountSatang: p.originalAmountSatang,
     transferredAt: p.transferredAt.toISOString(),
     status: p.status,
     source: p.source,

@@ -28,3 +28,8 @@ export function parseBaht(input: string): number | null {
 export function parsePercentToBp(input: string): number | null {
   return parseHundredths(input.trim().replace(/%$/, "").trim());
 }
+
+/** Satang → the plain baht text a form input is pre-filled with ("1234.50"): no symbol or grouping. */
+export function satangToBahtInput(satang: number): string {
+  return (satang / 100).toFixed(2);
+}

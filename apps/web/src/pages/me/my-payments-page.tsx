@@ -1,3 +1,4 @@
+import { formatSatang } from "@loanshark/shared";
 import { ExternalLink, Upload } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -89,6 +90,9 @@ function PaymentCard({ payment: p }: { payment: MyPayment }) {
         · {t.payments.source[p.source]}
       </p>
       <p className="text-muted-foreground">{copy.transferredAt(formatThaiDateTime(new Date(p.transferredAt)))}</p>
+      {p.originalAmountSatang !== null && (
+        <p className="text-muted-foreground">{copy.corrected(formatSatang(p.originalAmountSatang))}</p>
+      )}
       {p.note && <p className="whitespace-pre-wrap">{p.note}</p>}
       {p.status === "rejected" && p.rejectReason && <p className="text-destructive">{copy.rejectReason(p.rejectReason)}</p>}
       {p.hasSlip && (

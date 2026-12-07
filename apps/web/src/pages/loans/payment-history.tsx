@@ -37,6 +37,9 @@ export function PaymentHistory({ payments }: { payments: AdminLoan["payments"] }
                 {formatThaiDateTime(new Date(p.transferredAt))} · {copy.source[p.source]} ·{" "}
                 {copy.recordedBy(p.recordedBy.name)}
               </p>
+              {p.originalAmountSatang !== null && (
+                <p className="text-muted-foreground">{copy.corrected(formatSatang(p.originalAmountSatang))}</p>
+              )}
               {p.note && <p className="whitespace-pre-wrap">{p.note}</p>}
               {p.status === "rejected" && p.rejectReason && (
                 <p className="text-destructive">{copy.rejectReason(p.rejectReason)}</p>

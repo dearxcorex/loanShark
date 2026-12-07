@@ -31,6 +31,8 @@ export function apiErrorMessage(code: string | undefined): string {
     case "loan_not_active":
     case "invalid_file_type":
     case "duplicate_slip":
+    case "reason_required":
+    case "already_reviewed":
       return t.errors[code];
     case "file_too_large":
       return t.errors.file_too_large(MAX_UPLOAD_MB);
@@ -64,4 +66,5 @@ export const fieldForError: Record<string, string> = {
   invalid_file_type: "slip",
   file_too_large: "slip",
   duplicate_slip: "slip",
+  reason_required: "reason",
 };

@@ -72,6 +72,7 @@ export function listLoanPayments(db: Db | Tx, loanId: number) {
   return rows.map(({ payment, recordedBy }) => ({
     id: payment.id,
     amountSatang: payment.amountSatang,
+    originalAmountSatang: payment.originalAmountSatang,
     overpaidSatang: payment.overpaidSatang,
     transferredAt: payment.transferredAt.toISOString(),
     source: payment.source,

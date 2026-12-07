@@ -3,13 +3,12 @@ import {
   bangkokDate,
   formatSatang,
   isIsoDate,
-  isValidPaymentAmount,
-  MAX_PAYMENT_SATANG,
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MB,
   parseBaht,
   sniffUploadType,
   UPLOAD_ACCEPT,
+  satangToBahtInput,
 } from "@loanshark/shared";
 import { ArrowLeft, Camera, FileText } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -27,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiErrorCode, apiErrorMessage, fieldForError } from "@/lib/api-errors";
 import { bangkokInstant, bangkokTime, dateToIsoDate, isoDateToDate } from "@/lib/dates";
+import { paymentAmountField } from "@/lib/form-fields";
 import { t } from "@/strings";
 import type { MyLoanSummary } from "./my-loan-parts";
 
@@ -38,14 +38,13 @@ const schema = z.object({
     const problem = await checkSlip(file);
     if (problem) ctx.addIssue({ code: "custom", message: problem });
   }),
-  amount: z.string().refine((v) => isValidPaymentAmount(parseBaht(v) ?? 0), t.errors.invalid_amount(formatSatang(MAX_PAYMENT_SATANG))),
+  amount: paymentAmountField(),
   date: z.string().refine(isIsoDate, copy.invalidTransferredAt),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, copy.invalidTransferredAt),
   note: z.string().max(500),
 });
 type Form = z.infer<typeof schema>;
 
-const satangToBahtInput = (satang: number) => (satang / 100).toFixed(2);
 /** The amount to pre-fill: what is still owed on the loan's next instalment. */
 const owedOn = (loan: MyLoanSummary | undefined) =>
   loan?.nextInstallment ? satangToBahtInput(loan.nextInstallment.owedSatang) : "";

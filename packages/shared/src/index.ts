@@ -1,4 +1,4 @@
-export { formatSatang, parseBaht, parsePercentToBp } from "./money.ts";
+export { formatSatang, parseBaht, parsePercentToBp, satangToBahtInput } from "./money.ts";
 
 export { APP_TIMEZONE } from "./timezone.ts";
 export { bangkokDate, isIsoDate } from "./dates.ts";

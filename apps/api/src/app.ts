@@ -8,6 +8,7 @@ import type { Db } from "./db/client";
 import { loanRoutes } from "./loans/routes";
 import { config } from "./config";
 import { myLoanRoutes } from "./me/routes";
+import { slipReviewRoutes } from "./payments/slip-review-routes";
 import { slipRoutes } from "./payments/slip-routes";
 import { spa } from "./spa";
 import { fileStore } from "./uploads/file-store";
@@ -42,6 +43,7 @@ export function createApp({
     .use(loanRoutes({ db, now }))
     .use(myLoanRoutes({ db, now }))
     .use(slipRoutes({ db, now, store }))
+    .use(slipReviewRoutes({ db, now }))
     .get("/health", () => {
       db.get(sql`select 1`);
       return { status: "ok" as const, db: "ok" as const };
