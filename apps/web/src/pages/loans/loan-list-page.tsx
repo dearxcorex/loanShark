@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { t } from "@/strings";
 import type { Borrower } from "../borrowers/borrower-status";
 import { type AdminLoan, LoanStatusBadge, type LoanSummary, ScheduleTable, termsSummary } from "./loan-parts";
+import { EditScheduleDialog } from "./edit-schedule-dialog";
 import { RecordPaymentRowAction } from "./record-payment-dialog";
 
 const copy = t.loans;
@@ -254,7 +255,7 @@ function LoanRow({ loan, onChange }: { loan: LoanSummary; onChange: (loan: Admin
       {expanded && (
         <TableRow id={scheduleId} className="bg-muted/30 hover:bg-muted/30">
           <TableCell colSpan={COLUMN_COUNT} className="p-0">
-            <ExpandedSchedule state={schedule} onRetry={load} />
+            <ExpandedSchedule state={schedule} onRetry={load} onChange={changed} />
           </TableCell>
         </TableRow>
       )}
@@ -262,7 +263,16 @@ function LoanRow({ loan, onChange }: { loan: LoanSummary; onChange: (loan: Admin
   );
 }
 
-function ExpandedSchedule({ state, onRetry }: { state: ScheduleState | null; onRetry: () => void }) {
+/** The schedule under an expanded row. An active loan's instalments can be edited from here, as on the detail page. */
+function ExpandedSchedule({
+  state,
+  onRetry,
+  onChange,
+}: {
+  state: ScheduleState | null;
+  onRetry: () => void;
+  onChange: (loan: AdminLoan) => void;
+}) {
   if (!state || state.status === "loading") {
     return <p className="px-6 py-4 text-sm text-muted-foreground">{t.common.loading}</p>;
   }
@@ -281,16 +291,19 @@ function ExpandedSchedule({ state, onRetry }: { state: ScheduleState | null; onR
   const { loan } = state;
   return (
     <div className="flex flex-col gap-2 py-3 pl-12">
-      <p className="flex flex-wrap gap-x-6 gap-y-1 px-2 text-sm">
-        <span>
-          <span className="text-muted-foreground">{copy.colPaid} </span>
-          <Money satang={loan.paidSatang} />
-        </span>
-        <span>
-          <span className="text-muted-foreground">{copy.remaining} </span>
-          <Money satang={loan.remainingSatang} className="font-semibold" />
-        </span>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2">
+        <p className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          <span>
+            <span className="text-muted-foreground">{copy.colPaid} </span>
+            <Money satang={loan.paidSatang} />
+          </span>
+          <span>
+            <span className="text-muted-foreground">{copy.remaining} </span>
+            <Money satang={loan.remainingSatang} className="font-semibold" />
+          </span>
+        </p>
+        {loan.status === "active" && <EditScheduleDialog loan={loan} onDone={onChange} />}
+      </div>
       <ScheduleTable rows={loan.installments} />
     </div>
   );
