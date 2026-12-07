@@ -7,3 +7,9 @@ export function normalizePhone(input: string): string | null {
   const local = compact.replace(/^\+?66(?=[689]\d{8}$)/, "0");
   return /^0[689]\d{8}$/.test(local) ? local : null;
 }
+
+/** Display form of a stored phone: "0812345678" → "081-234-5678". Other input is returned unchanged. */
+export function formatPhone(phone: string): string {
+  const match = /^(0[689]\d)(\d{3})(\d{4})$/.exec(phone);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : phone;
+}

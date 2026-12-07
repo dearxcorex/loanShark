@@ -1,5 +1,5 @@
-import { and, eq, gt, lte } from "drizzle-orm";
-import type { Db } from "../db/client";
+import { and, eq, gt, lte, ne } from "drizzle-orm";
+import type { Db, Tx } from "../db/client";
 import { sessions, type User, users } from "../db/schema";
 
 export const SESSION_COOKIE = "session";
@@ -42,4 +42,10 @@ export function findSessionUser(db: Db, token: string, now: number): User | null
 
 export function deleteSession(db: Db, token: string) {
   db.delete(sessions).where(eq(sessions.id, hashToken(token))).run();
+}
+
+/** Signs a user out everywhere, optionally keeping the session behind `keepToken` (the one making the request). */
+export function deleteUserSessions(tx: Db | Tx, userId: number, keepToken?: string) {
+  const keep = keepToken ? ne(sessions.id, hashToken(keepToken)) : undefined;
+  tx.delete(sessions).where(and(eq(sessions.userId, userId), keep)).run();
 }

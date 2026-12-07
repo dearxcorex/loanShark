@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { normalizePhone } from "./phone.ts";
+import { formatPhone, normalizePhone } from "./phone.ts";
 
 describe("normalizePhone", () => {
   test("keeps a plain 10-digit Thai mobile number", () => {
@@ -22,5 +22,15 @@ describe("normalizePhone", () => {
     expect(normalizePhone("021234567")).toBeNull(); // Bangkok landline
     expect(normalizePhone("08123456789")).toBeNull();
     expect(normalizePhone("081234567a")).toBeNull();
+  });
+});
+
+describe("formatPhone", () => {
+  test("groups a stored number the way Thais write it", () => {
+    expect(formatPhone("0812345678")).toBe("081-234-5678");
+  });
+
+  test("leaves anything that is not a normalised mobile untouched", () => {
+    expect(formatPhone("12345")).toBe("12345");
   });
 });

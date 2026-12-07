@@ -30,3 +30,25 @@ export const sessions = sqliteTable(
 
 export type User = typeof users.$inferSelect;
 export type Role = User["role"];
+
+/** Append-only record of admin actions. Written in the same transaction as the change it describes. */
+export const auditLog = sqliteTable(
+  "audit_log",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    /** Who did it. Null for system actions (e.g. the seed script). */
+    actorId: integer("actor_id").references(() => users.id, { onDelete: "set null" }),
+    /** Dotted verb, e.g. `borrower.created`. */
+    action: text("action").notNull(),
+    /** Kind of record acted on, e.g. `user`, `loan`. */
+    entity: text("entity").notNull(),
+    entityId: integer("entity_id"),
+    /** Action-specific detail as JSON. Never contains secrets. */
+    dataJson: text("data_json"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("audit_log_created_at_idx").on(table.createdAt),
+    index("audit_log_entity_idx").on(table.entity, table.entityId),
+  ],
+);

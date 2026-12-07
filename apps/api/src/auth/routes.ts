@@ -1,9 +1,9 @@
-import { normalizePhone } from "@loanshark/shared";
+import { MIN_PASSWORD_LENGTH, normalizePhone } from "@loanshark/shared";
 import { Elysia, t } from "elysia";
 import { type AuthDeps, authGuards, publicUser } from "./guards";
 import { LoginRateLimiter } from "./rate-limit";
 import { createSession, deleteSession, SESSION_COOKIE, sessionToken } from "./sessions";
-import { findUserByPhone, hashPassword } from "./users";
+import { changePassword, findUserByPhone, hashPassword } from "./users";
 
 export type AuthRouteDeps = AuthDeps & {
   /** Mark the session cookie `Secure` (production, behind HTTPS). */
@@ -78,5 +78,24 @@ export function authRoutes({ db, now, secureCookies, trustProxy }: AuthRouteDeps
       cookie[SESSION_COOKIE]?.remove();
       set.status = 204;
     })
-    .get("/me", ({ user }) => publicUser(user), { requireUser: true });
+    .get("/me", ({ user }) => publicUser(user), { requireSession: true })
+    .post(
+      "/change-password",
+      async ({ body, user, sessionToken, status }) => {
+        if (!(await Bun.password.verify(body.currentPassword, user.passwordHash))) {
+          return status(422, { error: "wrong_password" as const });
+        }
+        if (body.newPassword === body.currentPassword) return status(422, { error: "same_password" as const });
+        if (body.newPassword.length < MIN_PASSWORD_LENGTH) return status(422, { error: "weak_password" as const });
+        return publicUser(await changePassword(db, user.id, body.newPassword, sessionToken));
+      },
+      {
+        requireSession: true,
+        parse: "json",
+        body: t.Object({
+          currentPassword: t.String({ maxLength: 256 }),
+          newPassword: t.String({ maxLength: 256 }),
+        }),
+      },
+    );
 }

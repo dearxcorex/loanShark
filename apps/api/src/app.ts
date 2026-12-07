@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { authGuards, publicUser } from "./auth/guards";
 import { authRoutes } from "./auth/routes";
+import { borrowerRoutes } from "./borrowers/routes";
 import type { Db } from "./db/client";
 import { spa } from "./spa";
 
@@ -28,6 +29,7 @@ export function createApp({
   const api = new Elysia({ prefix: API_BASE_PATH })
     .use(authGuards({ db, now }))
     .use(authRoutes({ db, now, secureCookies, trustProxy }))
+    .use(borrowerRoutes({ db, now }))
     .get("/health", () => {
       db.get(sql`select 1`);
       return { status: "ok" as const, db: "ok" as const };

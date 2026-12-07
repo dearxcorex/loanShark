@@ -3,6 +3,11 @@ import { RequireRole, RoleHomeRedirect } from "@/auth/require-role";
 import { SessionProvider } from "@/auth/session";
 import { Toaster } from "@/components/ui/sonner";
 import { AdminHomePage } from "@/pages/admin-home-page";
+import { BorrowerHomePage } from "@/pages/borrower-home-page";
+import { BorrowerDetailPage } from "@/pages/borrowers/borrower-detail-page";
+import { BorrowerListPage } from "@/pages/borrowers/borrower-list-page";
+import { BorrowerNewPage } from "@/pages/borrowers/borrower-new-page";
+import { ChangePasswordPage } from "@/pages/change-password-page";
 import { LoginPage } from "@/pages/login-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
 import { UiKitPage } from "@/pages/ui-kit-page";
@@ -16,6 +21,7 @@ export function App() {
         <Routes>
           <Route index element={<RoleHomeRedirect />} />
           <Route path="login" element={<LoginPage />} />
+          <Route path="change-password" element={<ChangePasswordPage />} />
           <Route
             path="admin"
             element={
@@ -25,8 +31,11 @@ export function App() {
             }
           >
             <Route index element={<AdminHomePage />} />
+            <Route path="borrowers" element={<BorrowerListPage />} />
+            <Route path="borrowers/new" element={<BorrowerNewPage />} />
+            <Route path="borrowers/:id" element={<BorrowerDetailPage />} />
             {adminNav
-              .filter(({ to }) => to !== "/admin")
+              .filter(({ to }) => to !== "/admin" && to !== "/admin/borrowers")
               .map(({ to, label }) => (
                 <Route key={to} path={to} element={<PlaceholderPage title={label} />} />
               ))}
@@ -40,7 +49,10 @@ export function App() {
               </RequireRole>
             }
           >
-            {borrowerNav.map(({ to, label }) => (
+            <Route index element={<BorrowerHomePage />} />
+            {borrowerNav
+              .filter(({ to }) => to !== "/me")
+              .map(({ to, label }) => (
               <Route key={to} path={to} element={<PlaceholderPage title={label} />} />
             ))}
           </Route>

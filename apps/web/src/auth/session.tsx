@@ -15,12 +15,19 @@ type SessionContextValue = {
   session: SessionState;
   login: (phone: string, password: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
+  /** Replaces the signed-in user after a change the server confirmed (e.g. a new password). */
+  setUser: (user: SessionUser) => void;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 /** Where each role lands after login. */
 export const homeFor = (role: Role) => (role === "admin" ? "/admin" : "/me");
+
+export const CHANGE_PASSWORD_PATH = "/change-password";
+
+/** Where a user goes after login: the password change screen while on a temporary password, else their home. */
+export const landingFor = (user: SessionUser) => (user.mustChangePw ? CHANGE_PASSWORD_PATH : homeFor(user.role));
 
 /** Holds who is signed in. The session itself is an httpOnly cookie; this only mirrors `/api/auth/me`. */
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -55,7 +62,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession({ status: "signedOut" });
   }, []);
 
-  const value = useMemo(() => ({ session, login, logout }), [session, login, logout]);
+  const setUser = useCallback((user: SessionUser) => setSession({ status: "signedIn", user }), []);
+
+  const value = useMemo(() => ({ session, login, logout, setUser }), [session, login, logout, setUser]);
   return <SessionContext value={value}>{children}</SessionContext>;
 }
 

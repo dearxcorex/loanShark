@@ -77,7 +77,21 @@ ADMIN_PASSWORD='choose-a-long-one' bun run seed:admin -- --name "ชื่อผ
   Behind a reverse proxy, set `TRUST_PROXY=1`; otherwise every client shares the proxy's IP and one person's failed
   attempts lock that phone out for everyone.
 - API routes opt in to guards with `{ requireUser: true }` or `{ requireAdmin: true }` (`apps/api/src/auth/guards.ts`):
-  no session → 401, wrong role → 403.
+  no session → 401, wrong role → 403 `forbidden`.
+- A user on a temporary password (`must_change_pw`) gets 403 `password_change_required` from every guarded route
+  except the few marked `{ requireSession: true }` (`/auth/me`, `/auth/change-password`). The SPA sends them to
+  `/change-password`. Changing the password signs out their other sessions.
+
+## Borrowers
+
+Admins manage borrowers at `/admin/borrowers` (API: `/api/admin/borrowers`). A new borrower gets a temporary
+password from the admin and must set their own at first login. Resetting a password does the same and signs the
+borrower out everywhere; deactivating signs them out and blocks login until reactivated.
+
+## Audit log
+
+Every admin change writes a row to `audit_log` with `writeAudit(tx, …)` (`apps/api/src/audit/audit.ts`), inside the
+same transaction as the change. Add new action names to `AuditAction` there. Never put secrets in `data`.
 
 ## Build & run (production)
 

@@ -10,3 +10,6 @@ export function openDb(path: string) {
 }
 
 export type Db = ReturnType<typeof openDb>;
+
+/** The handle passed to `db.transaction(tx => …)`. Accepts the same queries as `Db`. */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
