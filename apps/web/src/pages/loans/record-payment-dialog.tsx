@@ -9,7 +9,7 @@ import {
   satangToBahtInput,
 } from "@loanshark/shared";
 import { Banknote } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -45,24 +45,99 @@ const schema = z.object({
 });
 type Form = z.infer<typeof schema>;
 
-
 /**
  * Records a cash or other slip-less payment. Shows how it will be split across instalments (the same
  * `allocatePayment` the API runs), so the admin sees an overpayment before saving it.
  */
 export function RecordPaymentDialog({ loan, onRecorded }: { loan: AdminLoan; onRecorded: (loan: AdminLoan) => void }) {
   const [open, setOpen] = useState(false);
+  return (
+    <PaymentDialog open={open} setOpen={setOpen} loan={loan} onRecorded={onRecorded}>
+      <Button size="sm" onClick={() => setOpen(true)}>
+        <Banknote aria-hidden />
+        {copy.record}
+      </Button>
+    </PaymentDialog>
+  );
+}
+
+/**
+ * The same dialog, opened from a row of the loan list. A list row only has the loan's summary, so the button
+ * loads the full loan (schedule and what is still owed) first. `onChange` gets the loan after a payment, or the
+ * fresh loan when it turns out to be closed already, so the row can catch up.
+ */
+export function RecordPaymentRowAction({ loanId, onChange }: { loanId: number; onChange: (loan: AdminLoan) => void }) {
+  const [open, setOpen] = useState(false);
+  const [loan, setLoan] = useState<AdminLoan | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const openForm = async () => {
+    setLoading(true);
+    const { data } = await api.admin
+      .loans({ id: loanId })
+      .get()
+      .catch(() => ({ data: null, error: null }));
+    setLoading(false);
+    if (!data) {
+      toast.error(copy.loadLoanFailed);
+      return;
+    }
+    if (data.status !== "active") {
+      onChange(data);
+      toast.error(t.errors.loan_not_active);
+      return;
+    }
+    setLoan(data);
+    setOpen(true);
+  };
+
+  return (
+    <PaymentDialog open={open} setOpen={setOpen} loan={loan} onRecorded={onChange}>
+      <Button size="sm" variant="outline" disabled={loading} aria-label={copy.recordFor(loanId)} onClick={openForm}>
+        <Banknote aria-hidden />
+        {copy.record}
+      </Button>
+    </PaymentDialog>
+  );
+}
+
+/** The dialog around the form, with its trigger as `children`. Closes itself once the payment is saved. */
+function PaymentDialog({
+  open,
+  setOpen,
+  loan,
+  onRecorded,
+  children,
+}: {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  loan: AdminLoan | null;
+  onRecorded: (loan: AdminLoan) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      {children}
+      {loan && (
+        <DialogContent>
+          <RecordPaymentForm
+            loan={loan}
+            onRecorded={(updated) => {
+              onRecorded(updated);
+              setOpen(false);
+            }}
+          />
+        </DialogContent>
+      )}
+    </Dialog>
+  );
+}
+
+/** The form inside the dialog. Mounted each time the dialog opens, so it starts empty at the current time. */
+function RecordPaymentForm({ loan, onRecorded }: { loan: AdminLoan; onRecorded: (loan: AdminLoan) => void }) {
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<Form>({ resolver: zodResolver(schema), defaultValues: defaultsNow() });
   const amount = parseBaht(useWatch({ control: form.control, name: "amount" }) ?? "");
-
-  const onOpenChange = (next: boolean) => {
-    if (next) {
-      setFailure(null);
-      form.reset(defaultsNow());
-    }
-    setOpen(next);
-  };
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFailure(null);
@@ -82,123 +157,114 @@ export function RecordPaymentDialog({ loan, onRecorded }: { loan: AdminLoan; onR
       return;
     }
     onRecorded(data.loan);
-    setOpen(false);
     if (data.payment.overpaidSatang > 0) toast.warning(copy.savedOverpaid(formatSatang(data.payment.overpaidSatang)));
     else toast.success(data.loan.status === "settled" ? copy.savedSettled : copy.saved);
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <Button size="sm" onClick={() => onOpenChange(true)}>
-        <Banknote aria-hidden />
-        {copy.record}
-      </Button>
-      <DialogContent>
-        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>{copy.recordTitle}</DialogTitle>
-            <DialogDescription>{copy.recordBody}</DialogDescription>
-          </DialogHeader>
-          <FormAlert message={failure} />
-          <FieldGroup>
-            <Controller
-              name="amount"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <div className="flex items-center justify-between gap-2">
-                    <FieldLabel htmlFor="payment-amount">{copy.amount}</FieldLabel>
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0"
-                      onClick={() =>
-                        form.setValue("amount", satangToBahtInput(loan.remainingSatang), { shouldValidate: true })
-                      }
-                    >
-                      {copy.payRemaining}
-                    </Button>
-                  </div>
-                  <Input
-                    {...field}
-                    id="payment-amount"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder={copy.amountPlaceholder(formatSatang(loan.remainingSatang))}
-                    aria-invalid={fieldState.invalid}
-                    className="font-mono tabular-nums"
-                  />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                </Field>
-              )}
-            />
-            <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-4">
-              <Controller
-                name="date"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="payment-date">{copy.date}</FieldLabel>
-                    <DatePicker
-                      id="payment-date"
-                      value={field.value ? isoDateToDate(field.value) : undefined}
-                      onChange={(date) => field.onChange(date ? dateToIsoDate(date) : "")}
-                    />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
+    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      <DialogHeader>
+        <DialogTitle>{copy.recordTitle}</DialogTitle>
+        <DialogDescription>{copy.recordBody}</DialogDescription>
+      </DialogHeader>
+      <FormAlert message={failure} />
+      <FieldGroup>
+        <Controller
+          name="amount"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="payment-amount">{copy.amount}</FieldLabel>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0"
+                  onClick={() =>
+                    form.setValue("amount", satangToBahtInput(loan.remainingSatang), { shouldValidate: true })
+                  }
+                >
+                  {copy.payRemaining}
+                </Button>
+              </div>
+              <Input
+                {...field}
+                id="payment-amount"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder={copy.amountPlaceholder(formatSatang(loan.remainingSatang))}
+                aria-invalid={fieldState.invalid}
+                className="font-mono tabular-nums"
               />
-              <Controller
-                name="time"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="payment-time">{copy.time}</FieldLabel>
-                    <Input
-                      {...field}
-                      id="payment-time"
-                      type="time"
-                      aria-invalid={fieldState.invalid}
-                      className="font-mono tabular-nums"
-                    />
-                  </Field>
-                )}
-              />
-            </div>
-            <Controller
-              name="note"
-              control={form.control}
-              render={({ field }) => (
-                <Field>
-                  <FieldLabel htmlFor="payment-note">{copy.note}</FieldLabel>
-                  <Input
-                    {...field}
-                    id="payment-note"
-                    maxLength={500}
-                    autoComplete="off"
-                    placeholder={copy.notePlaceholder}
-                  />
-                </Field>
-              )}
-            />
-            {amount !== null && isValidPaymentAmount(amount) && (
-              <AllocationPreview loan={loan} amountSatang={amount} />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-4">
+          <Controller
+            name="date"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="payment-date">{copy.date}</FieldLabel>
+                <DatePicker
+                  id="payment-date"
+                  value={field.value ? isoDateToDate(field.value) : undefined}
+                  onChange={(date) => field.onChange(date ? dateToIsoDate(date) : "")}
+                />
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
             )}
-          </FieldGroup>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline">
-                {copy.cancel}
-              </Button>
-            </DialogClose>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? copy.saving : copy.save}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          />
+          <Controller
+            name="time"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="payment-time">{copy.time}</FieldLabel>
+                <Input
+                  {...field}
+                  id="payment-time"
+                  type="time"
+                  aria-invalid={fieldState.invalid}
+                  className="font-mono tabular-nums"
+                />
+              </Field>
+            )}
+          />
+        </div>
+        <Controller
+          name="note"
+          control={form.control}
+          render={({ field }) => (
+            <Field>
+              <FieldLabel htmlFor="payment-note">{copy.note}</FieldLabel>
+              <Input
+                {...field}
+                id="payment-note"
+                maxLength={500}
+                autoComplete="off"
+                placeholder={copy.notePlaceholder}
+              />
+            </Field>
+          )}
+        />
+        {amount !== null && isValidPaymentAmount(amount) && (
+          <AllocationPreview loan={loan} amountSatang={amount} />
+        )}
+      </FieldGroup>
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            {copy.cancel}
+          </Button>
+        </DialogClose>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? copy.saving : copy.save}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }
 

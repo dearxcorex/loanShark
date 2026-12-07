@@ -272,6 +272,7 @@ const th = {
     colTerms: "การผ่อน",
     colStart: "เริ่ม",
     colStatus: "สถานะ",
+    colActions: "การทำรายการ",
     loanNo: (id: number) => `#${id}`,
     status: {
       active: "กำลังผ่อน",
@@ -386,6 +387,8 @@ const th = {
   },
   payments: {
     record: "บันทึกการชำระ",
+    recordFor: (loanId: number) => `บันทึกการชำระ สัญญา #${loanId}`, // aria-label: which row's button
+    loadLoanFailed: "โหลดข้อมูลสัญญาไม่ได้ กรุณาลองใหม่อีกครั้ง",
     recordTitle: "บันทึกการชำระเงิน",
     recordBody: "เงินสดหรือการโอนที่ไม่มีสลิป ระบบจะตัดชำระงวดที่เก่าที่สุดก่อนทันที",
     amount: "จำนวนเงิน (บาท)",

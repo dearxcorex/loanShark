@@ -12,7 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatThaiDay } from "@/lib/dates";
 import { t } from "@/strings";
 import type { Borrower } from "../borrowers/borrower-status";
-import { LoanStatusBadge, type LoanSummary, termsSummary } from "./loan-parts";
+import { type AdminLoan, LoanStatusBadge, type LoanSummary, termsSummary } from "./loan-parts";
+import { RecordPaymentRowAction } from "./record-payment-dialog";
 
 const copy = t.loans;
 
@@ -63,6 +64,14 @@ export function LoanListPage() {
         return next;
       },
       { replace: true },
+    );
+
+  /** Updates one row in place after a payment. Filters are left alone, so a loan that just settled stays in view. */
+  const replaceLoan = (updated: AdminLoan) =>
+    setState((prev) =>
+      prev.status === "ready"
+        ? { ...prev, loans: prev.loans.map((loan) => (loan.id === updated.id ? updated : loan)) }
+        : prev,
     );
 
   const filtered = borrowerId !== undefined || status !== undefined;
@@ -135,6 +144,9 @@ export function LoanListPage() {
                 <TableHead>{copy.colTerms}</TableHead>
                 <TableHead>{copy.colStart}</TableHead>
                 <TableHead>{copy.colStatus}</TableHead>
+                <TableHead>
+                  <span className="sr-only">{copy.colActions}</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -160,6 +172,9 @@ export function LoanListPage() {
                   <TableCell>{formatThaiDay(loan.startDate)}</TableCell>
                   <TableCell>
                     <LoanStatusBadge status={loan.status} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {loan.status === "active" && <RecordPaymentRowAction loanId={loan.id} onChange={replaceLoan} />}
                   </TableCell>
                 </TableRow>
               ))}
