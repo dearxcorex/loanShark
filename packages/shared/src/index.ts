@@ -11,7 +11,11 @@ export {
   isValidPaymentAmount,
   MAX_PAYMENT_SATANG,
 } from "./allocate.ts";
-export { type AlertState, DUE_SOON_DAYS, type DueAlert, type DueInput, type DueState, dueAlert, dueState, owedSatang } from "./due.ts";
+export {
+  type AlertState,
+  DASHBOARD_DUE_DAYS,
+  daysUntilDue,
+  DUE_SOON_DAYS, type DueAlert, type DueInput, type DueState, dueAlert, dueState, owedSatang } from "./due.ts";
 
 /** Every API route is mounted under this prefix; everything else is the SPA. */
 export const API_BASE_PATH = "/api";

@@ -4,6 +4,7 @@ import { Elysia } from "elysia";
 import { authGuards, publicUser } from "./auth/guards";
 import { authRoutes } from "./auth/routes";
 import { borrowerRoutes } from "./borrowers/routes";
+import { dashboardRoutes } from "./dashboard/routes";
 import type { Db } from "./db/client";
 import { loanRoutes } from "./loans/routes";
 import { config } from "./config";
@@ -44,6 +45,7 @@ export function createApp({
     .use(myLoanRoutes({ db, now }))
     .use(slipRoutes({ db, now, store }))
     .use(slipReviewRoutes({ db, now }))
+    .use(dashboardRoutes({ db, now }))
     .get("/health", () => {
       db.get(sql`select 1`);
       return { status: "ok" as const, db: "ok" as const };

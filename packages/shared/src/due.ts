@@ -6,6 +6,9 @@ export type DueInput = { dueDate: string; amountSatang: number; paidSatang: numb
 /** How many days ahead an instalment starts to alert as "due soon". */
 export const DUE_SOON_DAYS = 3;
 
+/** How many days ahead the admin dashboard lists instalments as coming due. */
+export const DASHBOARD_DUE_DAYS = 7;
+
 export type DueState =
   | { kind: "paid" }
   | { kind: "upcoming"; days: number; owedSatang: number }
@@ -57,4 +60,11 @@ export function dueAlert<T extends DueInput>(installments: readonly T[], nowMs: 
     if (!best || installment.dueDate < best.installment.dueDate) best = { installment, state };
   }
   return best;
+}
+
+/** Days until an unpaid instalment is due if that is today or within `days` days; null otherwise (paid, overdue, later). */
+export function daysUntilDue(state: DueState, days: number): number | null {
+  if (state.kind === "due_today") return 0;
+  if ((state.kind === "due_soon" || state.kind === "upcoming") && state.days <= days) return state.days;
+  return null;
 }

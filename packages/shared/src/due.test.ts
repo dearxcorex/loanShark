@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { dueAlert, dueState } from "./due.ts";
+import { daysUntilDue, dueAlert, dueState } from "./due.ts";
 
 /** An instant in Bangkok local time (UTC+7). */
 const bkk = (local: string) => Date.parse(`${local}+07:00`);
@@ -95,5 +95,22 @@ describe("dueAlert", () => {
       installment: soon,
       state: { kind: "due_soon", days: 2, owedSatang: 100_000 },
     });
+  });
+});
+
+describe("daysUntilDue", () => {
+  const now = bkk("2026-12-01T09:00:00");
+  const within7 = (dueDate: string, paid = 0) => daysUntilDue(dueState(owe(dueDate, 100_000, paid), now), 7);
+
+  test("due today, due soon and upcoming within the window give the days left", () => {
+    expect(within7("2026-12-01")).toBe(0);
+    expect(within7("2026-12-03")).toBe(2);
+    expect(within7("2026-12-08")).toBe(7);
+  });
+
+  test("beyond the window, overdue or paid is null", () => {
+    expect(within7("2026-12-09")).toBeNull();
+    expect(within7("2026-11-30")).toBeNull();
+    expect(within7("2026-12-03", 100_000)).toBeNull();
   });
 });
