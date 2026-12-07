@@ -9,7 +9,8 @@ export type AuditAction =
   | "borrower.deactivated"
   | "borrower.reactivated"
   | "borrower.password_reset"
-  | "loan.created";
+  | "loan.created"
+  | "payment.manual_recorded";
 
 export type AuditEntity = "user" | "loan";
 

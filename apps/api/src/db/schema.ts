@@ -1,6 +1,13 @@
 import { sql } from "drizzle-orm";
-import { FREQUENCIES, INSTALLMENT_STATUSES, INTEREST_PERIODS, LOAN_STATUSES } from "@loanshark/shared";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  FREQUENCIES,
+  INSTALLMENT_STATUSES,
+  INTEREST_PERIODS,
+  LOAN_STATUSES,
+  PAYMENT_SOURCES,
+  PAYMENT_STATUSES,
+} from "@loanshark/shared";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("users", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -99,3 +106,57 @@ export const installments = sqliteTable(
 );
 
 export type Installment = typeof installments.$inferSelect;
+
+/**
+ * Money a borrower paid towards a loan. Only `approved` payments are applied to instalments (see `allocatePayment`).
+ * Manual payments are entered by the admin and approved on creation; slip payments start `pending`.
+ */
+export const payments = sqliteTable(
+  "payments",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    loanId: integer("loan_id")
+      .notNull()
+      .references(() => loans.id, { onDelete: "restrict" }),
+    /** The borrower who uploaded the slip, or the admin who recorded a manual payment. */
+    submittedBy: integer("submitted_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    amountSatang: integer("amount_satang").notNull(),
+    /** When the money changed hands, as the payer reports it. */
+    transferredAt: integer("transferred_at", { mode: "timestamp_ms" }).notNull(),
+    slipPath: text("slip_path"),
+    /** Unique, so the same slip image cannot be submitted twice. Null for manual payments. */
+    slipSha256: text("slip_sha256").unique(),
+    status: text("status", { enum: PAYMENT_STATUSES }).notNull(),
+    rejectReason: text("reject_reason"),
+    reviewedBy: integer("reviewed_by").references(() => users.id, { onDelete: "restrict" }),
+    reviewedAt: integer("reviewed_at", { mode: "timestamp_ms" }),
+    source: text("source", { enum: PAYMENT_SOURCES }).notNull(),
+    note: text("note"),
+    /** Money left after the final instalment was paid, flagged for the admin. Never silently discarded. */
+    overpaidSatang: integer("overpaid_satang").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("payments_loan_id_idx").on(table.loanId), index("payments_status_idx").on(table.status)],
+);
+
+export type Payment = typeof payments.$inferSelect;
+
+/** How much of an approved payment went to each instalment. */
+export const paymentAllocations = sqliteTable(
+  "payment_allocations",
+  {
+    paymentId: integer("payment_id")
+      .notNull()
+      .references(() => payments.id, { onDelete: "cascade" }),
+    installmentId: integer("installment_id")
+      .notNull()
+      .references(() => installments.id, { onDelete: "restrict" }),
+    amountSatang: integer("amount_satang").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.paymentId, table.installmentId] }),
+    index("payment_allocations_installment_id_idx").on(table.installmentId),
+  ],
+);

@@ -1,16 +1,28 @@
+import { formatSatang } from "@loanshark/shared";
+import { CircleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "@/api";
 import { FormAlert } from "@/components/form-alert";
+import { Money } from "@/components/money";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatThaiDate, formatThaiDay } from "@/lib/dates";
 import { t } from "@/strings";
-import { BackToLoans, LoanStatusBadge, LoanTotals, rateLabel, ScheduleTable, termsSummary } from "./loan-parts";
+import {
+  type AdminLoan,
+  BackToLoans,
+  LoanStatusBadge,
+  LoanTotals,
+  rateLabel,
+  ScheduleTable,
+  termsSummary,
+} from "./loan-parts";
+import { PaymentHistory } from "./payment-history";
+import { RecordPaymentDialog } from "./record-payment-dialog";
 
 const copy = t.loans;
 
-type Loan = NonNullable<Awaited<ReturnType<ReturnType<typeof api.admin.loans>["get"]>>["data"]>;
-type PageState = { status: "loading" } | { status: "notFound" } | { status: "error" } | { status: "ready"; loan: Loan };
+type PageState = { status: "loading" } | { status: "notFound" } | { status: "error" } | { status: "ready"; loan: AdminLoan };
 
 export function LoanDetailPage() {
   const id = Number(useParams().id);
@@ -43,12 +55,14 @@ export function LoanDetailPage() {
       {state.status === "loading" && <p className="text-sm text-muted-foreground">{t.common.loading}</p>}
       {state.status === "notFound" && <h1 className="text-2xl">{copy.notFound}</h1>}
       {state.status === "error" && <FormAlert message={t.errors.generic} />}
-      {state.status === "ready" && <LoanDetail loan={state.loan} />}
+      {state.status === "ready" && (
+        <LoanDetail loan={state.loan} onChange={(loan) => setState({ status: "ready", loan })} />
+      )}
     </section>
   );
 }
 
-function LoanDetail({ loan }: { loan: Loan }) {
+function LoanDetail({ loan, onChange }: { loan: AdminLoan; onChange: (loan: AdminLoan) => void }) {
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -62,7 +76,19 @@ function LoanDetail({ loan }: { loan: Loan }) {
           </Link>
           <span>{copy.createdOn(formatThaiDate(new Date(loan.createdAt)))}</span>
         </div>
+        {loan.status === "active" && (
+          <div className="pt-2">
+            <RecordPaymentDialog loan={loan} onRecorded={onChange} />
+          </div>
+        )}
       </div>
+
+      {loan.overpaidSatang > 0 && (
+        <p role="alert" className="flex items-start gap-2 rounded-card bg-destructive-soft p-4 text-sm text-destructive">
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t.payments.overpaidLoan(formatSatang(loan.overpaidSatang))}
+        </p>
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <Card>
@@ -89,6 +115,16 @@ function LoanDetail({ loan }: { loan: Loan }) {
               totalInterestSatang={loan.totalInterestSatang}
               totalSatang={loan.totalSatang}
             />
+            <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 border-t border-border pt-3">
+              <dt className="text-muted-foreground">{copy.colPaid}</dt>
+              <dd className="text-right">
+                <Money satang={loan.paidSatang} />
+              </dd>
+              <dt className="font-medium">{copy.remaining}</dt>
+              <dd className="text-right">
+                <Money satang={loan.remainingSatang} className="font-semibold" />
+              </dd>
+            </dl>
           </CardContent>
         </Card>
 
@@ -101,6 +137,8 @@ function LoanDetail({ loan }: { loan: Loan }) {
           </CardContent>
         </Card>
       </div>
+
+      <PaymentHistory payments={loan.payments} />
     </>
   );
 }

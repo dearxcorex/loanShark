@@ -1,4 +1,10 @@
-import { formatSatang, MAX_INSTALLMENTS, MAX_PRINCIPAL_SATANG, MIN_PASSWORD_LENGTH } from "@loanshark/shared";
+import {
+  formatSatang,
+  MAX_INSTALLMENTS,
+  MAX_PAYMENT_SATANG,
+  MAX_PRINCIPAL_SATANG,
+  MIN_PASSWORD_LENGTH,
+} from "@loanshark/shared";
 import { t } from "@/strings";
 
 /** The `error` code from an API error body (`{ error: "phone_taken" }`), if there is one. */
@@ -20,7 +26,11 @@ export function apiErrorMessage(code: string | undefined): string {
     case "invalid_start_date":
     case "borrower_not_found":
     case "borrower_inactive":
+    case "invalid_transferred_at":
+    case "loan_not_active":
       return t.errors[code];
+    case "invalid_amount":
+      return t.errors.invalid_amount(formatSatang(MAX_PAYMENT_SATANG));
     case "invalid_principal":
       return t.errors.invalid_principal(formatSatang(MAX_PRINCIPAL_SATANG));
     case "invalid_installment_count":
@@ -44,4 +54,6 @@ export const fieldForError: Record<string, string> = {
   invalid_start_date: "startDate",
   borrower_not_found: "borrowerId",
   borrower_inactive: "borrowerId",
+  invalid_amount: "amount",
+  invalid_transferred_at: "date",
 };

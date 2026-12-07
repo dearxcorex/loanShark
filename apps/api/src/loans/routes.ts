@@ -1,6 +1,7 @@
 import { FREQUENCIES, INTEREST_PERIODS, LOAN_STATUSES } from "@loanshark/shared";
 import { Elysia, t } from "elysia";
 import { type AuthDeps, authGuards } from "../auth/guards";
+import { PaymentInputError, PaymentLoanNotFoundError, paymentService } from "../payments/payments";
 import { LoanInputError, LoanNotFoundError, loanService } from "./loans";
 
 const idParams = t.Object({ id: t.Integer({ minimum: 1 }) });
@@ -8,12 +9,16 @@ const idParams = t.Object({ id: t.Integer({ minimum: 1 }) });
 /** Admin-only loan management under `/admin/loans`. Amounts and limits are checked by `loanTermsError`. */
 export function loanRoutes({ db, now }: AuthDeps) {
   const loanSvc = loanService(db, now);
+  const paymentSvc = paymentService(db, now);
 
   return new Elysia({ prefix: "/admin/loans" })
     .use(authGuards({ db, now }))
     .onError(({ error, status }) => {
       if (error instanceof LoanInputError) return status(422, { error: error.code });
-      if (error instanceof LoanNotFoundError) return status(404, { error: "not_found" as const });
+      if (error instanceof PaymentInputError) return status(422, { error: error.code });
+      if (error instanceof LoanNotFoundError || error instanceof PaymentLoanNotFoundError) {
+        return status(404, { error: "not_found" as const });
+      }
     })
     .get("/", ({ query }) => loanSvc.list(query), {
       requireAdmin: true,
@@ -36,5 +41,25 @@ export function loanRoutes({ db, now }: AuthDeps) {
         note: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
       }),
     })
-    .get("/:id", ({ params }) => loanSvc.get(params.id), { requireAdmin: true, params: idParams });
+    .get("/:id", ({ params }) => loanSvc.get(params.id), { requireAdmin: true, params: idParams })
+    /** Cash or another payment without a slip: approved and applied at once. Returns the payment and updated loan. */
+    .post(
+      "/:id/payments",
+      ({ params, body, user, status }) => {
+        const paymentId = paymentSvc.recordManual(user.id, params.id, body);
+        const loan = loanSvc.get(params.id);
+        const payment = loan.payments.find((p) => p.id === paymentId)!;
+        return status(201, { payment, loan });
+      },
+      {
+        requireAdmin: true,
+        parse: "json",
+        params: idParams,
+        body: t.Object({
+          amountSatang: t.Number(),
+          transferredAt: t.String({ maxLength: 40 }),
+          note: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
+        }),
+      },
+    );
 }

@@ -126,6 +126,25 @@ Only `active` loans alert. Settled, written-off and cancelled loans are listed u
 The web client creates Eden Treaty with `parseDate: false`. Otherwise Eden turns any date-like string,
 including `YYYY-MM-DD` due dates, into a `Date` at runtime while the types still say `string`.
 
+## Payments
+
+Admins record cash or other slip-less payments with **Record payment** on `/admin/loans/:id`
+(API: `POST /api/admin/loans/:id/payments` with `amountSatang`, `transferredAt` as ISO 8601 with an offset, and an
+optional `note`). Manual payments are approved on creation and applied at once. The loan detail response includes
+`paidSatang`, `remainingSatang`, `overpaidSatang` and `payments` (newest first, each with its allocations).
+
+Allocation is `allocatePayment` in `packages/shared/src/allocate.ts`. The record-payment dialog uses it for a live
+preview, and the API uses it when applying a payment:
+
+- The oldest unpaid instalment (lowest `seq`) comes first, and a part-paid one is topped up before moving on.
+- Money left after the final instalment is stored as `overpaid_satang` on the payment and flagged on the loan page.
+  It is never discarded.
+- Once every instalment is `paid`, the loan becomes `settled`. Only `active` loans take manual payments
+  (otherwise 422 `loan_not_active`).
+
+`applyPayment` (`apps/api/src/payments/payments.ts`) writes the allocations, instalment updates, settlement and the
+`payment.manual_recorded` audit entry in one transaction, together with the payment row. Slip approval reuses it.
+
 ## Audit log
 
 Every admin change writes a row to `audit_log` with `writeAudit(tx, …)` (`apps/api/src/audit/audit.ts`), inside the

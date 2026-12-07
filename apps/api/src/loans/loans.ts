@@ -3,6 +3,7 @@ import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 import { writeAudit } from "../audit/audit";
 import type { Db } from "../db/client";
 import { type Installment, type Loan, installments, loans, users } from "../db/schema";
+import { listLoanPayments } from "../payments/payments";
 
 export type LoanInputErrorCode = LoanTermsErrorCode | "borrower_not_found" | "borrower_inactive";
 
@@ -63,7 +64,18 @@ export function loanService(db: Db, now: () => number) {
     const row = loansWithBorrower().where(eq(loans.id, id)).get();
     if (!row) throw new LoanNotFoundError(`no loan ${id}`);
     const schedule = db.select().from(installments).where(eq(installments.loanId, id)).orderBy(asc(installments.seq)).all();
-    return { ...loanSummary(row.loan, row.borrower), installments: schedule.map(installmentView) };
+    const summary = loanSummary(row.loan, row.borrower);
+    const history = listLoanPayments(db, id);
+    const paidSatang = schedule.reduce((sum, i) => sum + i.paidSatang, 0);
+    return {
+      ...summary,
+      paidSatang,
+      remainingSatang: Math.max(0, summary.totalSatang - paidSatang),
+      /** Money received beyond the last instalment, across all payments. The admin has to refund or reassign it. */
+      overpaidSatang: history.reduce((sum, p) => sum + p.overpaidSatang, 0),
+      installments: schedule.map(installmentView),
+      payments: history,
+    };
   };
 
   return {

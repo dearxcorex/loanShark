@@ -13,6 +13,8 @@ import { t } from "@/strings";
 const copy = t.loans;
 
 export type LoanSummary = NonNullable<Awaited<ReturnType<typeof api.admin.loans.get>>["data"]>[number];
+/** One loan as the admin detail page loads it: summary, schedule, totals paid and payment history. */
+export type AdminLoan = NonNullable<Awaited<ReturnType<ReturnType<typeof api.admin.loans>["get"]>>["data"]>;
 
 /**
  * Loan state. Settled is green (done, good); written off is error red; cancelled is neutral grey.

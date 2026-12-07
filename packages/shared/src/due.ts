@@ -21,7 +21,7 @@ function daysBetween(from: string, to: string): number {
 }
 
 /** What is still owed on an instalment; never negative. */
-export function owedSatang(installment: DueInput): number {
+export function owedSatang(installment: Pick<DueInput, "amountSatang" | "paidSatang">): number {
   return Math.max(0, installment.amountSatang - installment.paidSatang);
 }
 

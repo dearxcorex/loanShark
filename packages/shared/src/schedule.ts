@@ -14,6 +14,14 @@ export type LoanStatus = (typeof LOAN_STATUSES)[number];
 export const INSTALLMENT_STATUSES = ["unpaid", "partial", "paid"] as const;
 export type InstallmentStatus = (typeof INSTALLMENT_STATUSES)[number];
 
+/** Only `approved` payments count towards a loan. Manual payments are approved when recorded. */
+export const PAYMENT_STATUSES = ["pending", "approved", "rejected"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/** `slip`: the borrower uploaded a transfer slip. `manual`: the admin recorded cash or another payment. */
+export const PAYMENT_SOURCES = ["slip", "manual"] as const;
+export type PaymentSource = (typeof PAYMENT_SOURCES)[number];
+
 /** What the admin chooses when creating a loan. Dates are Bangkok calendar dates, `YYYY-MM-DD`. */
 export type LoanTerms = {
   principalSatang: number;

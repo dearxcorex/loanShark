@@ -1,0 +1,231 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  allocatePayment,
+  bangkokDate,
+  formatSatang,
+  isIsoDate,
+  isValidPaymentAmount,
+  MAX_PAYMENT_SATANG,
+  parseBaht,
+} from "@loanshark/shared";
+import { Banknote } from "lucide-react";
+import { useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
+import { api } from "@/api";
+import { DatePicker } from "@/components/date-picker";
+import { FormAlert } from "@/components/form-alert";
+import { Money } from "@/components/money";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { apiErrorCode, apiErrorMessage, fieldForError } from "@/lib/api-errors";
+import { bangkokInstant, bangkokTime, dateToIsoDate, isoDateToDate } from "@/lib/dates";
+import { t } from "@/strings";
+import type { AdminLoan } from "./loan-parts";
+
+const copy = t.payments;
+
+const schema = z.object({
+  amount: z.string().refine((v) => isValidPaymentAmount(parseBaht(v) ?? 0), t.errors.invalid_amount(formatSatang(MAX_PAYMENT_SATANG))),
+  date: z.string().refine(isIsoDate, t.errors.invalid_transferred_at),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, t.errors.invalid_transferred_at),
+  note: z.string().max(500),
+});
+type Form = z.infer<typeof schema>;
+
+const satangToBahtInput = (satang: number) => (satang / 100).toFixed(2);
+
+/**
+ * Records a cash or other slip-less payment. Shows how it will be split across instalments (the same
+ * `allocatePayment` the API runs), so the admin sees an overpayment before saving it.
+ */
+export function RecordPaymentDialog({ loan, onRecorded }: { loan: AdminLoan; onRecorded: (loan: AdminLoan) => void }) {
+  const [open, setOpen] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const form = useForm<Form>({ resolver: zodResolver(schema), defaultValues: defaultsNow() });
+  const amount = parseBaht(useWatch({ control: form.control, name: "amount" }) ?? "");
+
+  const onOpenChange = (next: boolean) => {
+    if (next) {
+      setFailure(null);
+      form.reset(defaultsNow());
+    }
+    setOpen(next);
+  };
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    setFailure(null);
+    const { data, error } = await api.admin
+      .loans({ id: loan.id })
+      .payments.post({
+        amountSatang: parseBaht(values.amount) ?? 0,
+        transferredAt: bangkokInstant(values.date, values.time),
+        note: values.note.trim() || null,
+      })
+      .catch(() => ({ data: null, error: null }));
+    if (!data) {
+      const code = apiErrorCode(error);
+      const field = code ? fieldForError[code] : undefined;
+      if (field === "amount" || field === "date") form.setError(field, { message: apiErrorMessage(code) });
+      else setFailure(apiErrorMessage(code));
+      return;
+    }
+    onRecorded(data.loan);
+    setOpen(false);
+    if (data.payment.overpaidSatang > 0) toast.warning(copy.savedOverpaid(formatSatang(data.payment.overpaidSatang)));
+    else toast.success(data.loan.status === "settled" ? copy.savedSettled : copy.saved);
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <Button size="sm" onClick={() => onOpenChange(true)}>
+        <Banknote aria-hidden />
+        {copy.record}
+      </Button>
+      <DialogContent>
+        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+          <DialogHeader>
+            <DialogTitle>{copy.recordTitle}</DialogTitle>
+            <DialogDescription>{copy.recordBody}</DialogDescription>
+          </DialogHeader>
+          <FormAlert message={failure} />
+          <FieldGroup>
+            <Controller
+              name="amount"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <div className="flex items-center justify-between gap-2">
+                    <FieldLabel htmlFor="payment-amount">{copy.amount}</FieldLabel>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0"
+                      onClick={() =>
+                        form.setValue("amount", satangToBahtInput(loan.remainingSatang), { shouldValidate: true })
+                      }
+                    >
+                      {copy.payRemaining}
+                    </Button>
+                  </div>
+                  <Input
+                    {...field}
+                    id="payment-amount"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder={copy.amountPlaceholder(formatSatang(loan.remainingSatang))}
+                    aria-invalid={fieldState.invalid}
+                    className="font-mono tabular-nums"
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+            <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-4">
+              <Controller
+                name="date"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="payment-date">{copy.date}</FieldLabel>
+                    <DatePicker
+                      id="payment-date"
+                      value={field.value ? isoDateToDate(field.value) : undefined}
+                      onChange={(date) => field.onChange(date ? dateToIsoDate(date) : "")}
+                    />
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="time"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="payment-time">{copy.time}</FieldLabel>
+                    <Input
+                      {...field}
+                      id="payment-time"
+                      type="time"
+                      aria-invalid={fieldState.invalid}
+                      className="font-mono tabular-nums"
+                    />
+                  </Field>
+                )}
+              />
+            </div>
+            <Controller
+              name="note"
+              control={form.control}
+              render={({ field }) => (
+                <Field>
+                  <FieldLabel htmlFor="payment-note">{copy.note}</FieldLabel>
+                  <Input
+                    {...field}
+                    id="payment-note"
+                    maxLength={500}
+                    autoComplete="off"
+                    placeholder={copy.notePlaceholder}
+                  />
+                </Field>
+              )}
+            />
+            {amount !== null && isValidPaymentAmount(amount) && (
+              <AllocationPreview loan={loan} amountSatang={amount} />
+            )}
+          </FieldGroup>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                {copy.cancel}
+              </Button>
+            </DialogClose>
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? copy.saving : copy.save}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Now, in Bangkok, as the form's starting values. */
+function defaultsNow(): Form {
+  const now = Date.now();
+  return { amount: "", date: bangkokDate(now), time: bangkokTime(now), note: "" };
+}
+
+function AllocationPreview({ loan, amountSatang }: { loan: AdminLoan; amountSatang: number }) {
+  const { allocations, overpaidSatang } = allocatePayment(loan.installments, amountSatang);
+  const settles = amountSatang >= loan.remainingSatang;
+  return (
+    <div aria-live="polite" className="flex flex-col gap-2 rounded-card bg-muted/60 p-3 text-sm">
+      <p className="font-medium">{copy.allocationPreview}</p>
+      {allocations.length > 0 && (
+        <ul className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1">
+          {allocations.map((a) => (
+            <li key={a.installmentId} className="contents">
+              <span className="text-muted-foreground">{copy.installment(a.seq)}</span>
+              <Money satang={a.amountSatang} className="text-right" />
+            </li>
+          ))}
+        </ul>
+      )}
+      {settles && <p className="text-success">{copy.settlesLoan}</p>}
+      {overpaidSatang > 0 && <p className="text-destructive">{copy.overpaidPreview(formatSatang(overpaidSatang))}</p>}
+    </div>
+  );
+}
