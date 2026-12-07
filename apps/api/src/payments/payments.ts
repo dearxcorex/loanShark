@@ -10,6 +10,19 @@ const CLOCK_SKEW_MS = 5 * 60_000;
 
 export type PaymentInputErrorCode = "invalid_amount" | "invalid_transferred_at" | "loan_not_active";
 
+/**
+ * The amount and transfer time every payment needs, checked the same way for manual payments and slips.
+ * Returns the transfer time in epoch ms.
+ */
+export function checkPaymentInput(amountSatang: number, transferredAtIso: string, nowMs: number): number {
+  if (!isValidPaymentAmount(amountSatang)) throw new PaymentInputError("invalid_amount");
+  const transferredAt = Date.parse(transferredAtIso);
+  if (Number.isNaN(transferredAt) || transferredAt > nowMs + CLOCK_SKEW_MS) {
+    throw new PaymentInputError("invalid_transferred_at");
+  }
+  return transferredAt;
+}
+
 export class PaymentInputError extends Error {
   constructor(readonly code: PaymentInputErrorCode) {
     super(code);
@@ -64,6 +77,8 @@ export function listLoanPayments(db: Db | Tx, loanId: number) {
     source: payment.source,
     status: payment.status,
     note: payment.note,
+    rejectReason: payment.rejectReason,
+    hasSlip: payment.slipPath !== null,
     recordedBy,
     createdAt: payment.createdAt.toISOString(),
     allocations: allocations
@@ -127,11 +142,7 @@ export function paymentService(db: Db, now: () => number) {
     /** Records a manual payment, approved at once and applied in the same transaction. Returns the payment id. */
     recordManual(actorId: number, loanId: number, input: ManualPayment): number {
       const { amountSatang } = input;
-      if (!isValidPaymentAmount(amountSatang)) throw new PaymentInputError("invalid_amount");
-      const transferredAt = Date.parse(input.transferredAt);
-      if (Number.isNaN(transferredAt) || transferredAt > now() + CLOCK_SKEW_MS) {
-        throw new PaymentInputError("invalid_transferred_at");
-      }
+      const transferredAt = checkPaymentInput(amountSatang, input.transferredAt, now());
       const note = input.note?.trim() || null;
 
       return db.transaction((tx) => {

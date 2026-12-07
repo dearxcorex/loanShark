@@ -145,6 +145,24 @@ preview, and the API uses it when applying a payment:
 `applyPayment` (`apps/api/src/payments/payments.ts`) writes the allocations, instalment updates, settlement and the
 `payment.manual_recorded` audit entry in one transaction, together with the payment row. Slip approval reuses it.
 
+## Slip uploads
+
+Borrowers send transfer slips at `/me/upload` (**Upload slip** on the home screen), choosing one of their active loans.
+The amount is pre-filled with what is still owed on that loan's next instalment. The API is `POST /api/me/payments`
+(multipart: `loanId`, `amountSatang`, `transferredAt`, optional `note`, and the `slip` file). The payment is saved as
+`pending` and is **not** applied to instalments until the admin approves it. Borrowers see all their payments, with
+status and any rejection reason, at `/me/history` (`GET /api/me/payments`, `GET /api/me/payments/:id`).
+
+- Files are checked by **content** (`uploadError` in `packages/shared/src/upload.ts`, which reads the leading bytes): JPG, PNG,
+  WebP or PDF only, at most 5 MB. The name and claimed MIME type are ignored. The upload form checks size and type the same way
+  before sending.
+- Files are stored in `UPLOAD_DIR` (default `uploads/` next to the database, so on the `/data` volume in Docker) under
+  random names (`apps/api/src/uploads/file-store.ts`). Nothing serves that directory statically.
+- The SHA-256 of every slip is stored with a unique index. Uploading an identical file again gets 409 `duplicate_slip`.
+  If saving the payment fails after the file was written, the file is deleted.
+- `GET /api/payments/:id/slip` serves the file to the owning borrower or any admin (`nosniff`, `no-store`). Anyone else
+  gets 404, the same as for a payment that doesn't exist. Another borrower's loan or payment is also 404.
+
 ## Audit log
 
 Every admin change writes a row to `audit_log` with `writeAudit(tx, …)` (`apps/api/src/audit/audit.ts`), inside the
@@ -167,6 +185,7 @@ Environment variables:
 | `DATABASE_PATH` | `/data/loanshark.db`     | SQLite file; mount `/data` as a volume      |
 | `WEB_DIST`      | `/app/apps/web/dist`     | Built SPA; unset in dev (Vite serves it)    |
 | `TRUST_PROXY`   | unset                    | `1` behind a reverse proxy, so login rate limiting uses `X-Forwarded-For` |
+| `UPLOAD_DIR`    | `/data/uploads`          | Uploaded slips; private, never served statically |
 
 Without Docker: `bun run build` builds the SPA, then `WEB_DIST=$PWD/apps/web/dist bun run start`
 (the API runs from `apps/api`, so relative `WEB_DIST`/`DATABASE_PATH` resolve from there).

@@ -1,7 +1,13 @@
+import { dirname, join } from "node:path";
+
+const databasePath = process.env.DATABASE_PATH || "./data/loanshark.db";
+
 /** Runtime configuration, read once from the environment. Relative paths resolve from the working directory. */
 export const config = {
   port: Number(process.env.PORT || 3000),
-  databasePath: process.env.DATABASE_PATH || "./data/loanshark.db",
+  databasePath,
+  /** Uploaded slips. Defaults to `uploads/` next to the database, so the same volume holds both. */
+  uploadDir: process.env.UPLOAD_DIR || join(dirname(databasePath), "uploads"),
   /** Built SPA directory. Unset in dev, where Vite serves the web app. */
   webDist: process.env.WEB_DIST || undefined,
   /** Session cookies are `Secure` in production (served over HTTPS). */

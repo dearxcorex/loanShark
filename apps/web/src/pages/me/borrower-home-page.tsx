@@ -1,4 +1,4 @@
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, Upload } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api } from "@/api";
@@ -92,6 +92,12 @@ function Overview({ overview: { alert, active, history } }: { overview: MyOvervi
             <Link to={`/me/loans/${next.loan.id}`} className="font-medium text-foreground hover:underline">
               {copy.alertDetail(copy.loanNo(next.loan.id), copy.installmentNo(next.installment.seq, next.loan.installmentCount))}
             </Link>
+            <Button asChild size="lg" className="mt-3">
+              <Link to={`/me/upload?loan=${next.loan.id}`}>
+                <Upload aria-hidden />
+                {copy.uploadSlip}
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       )}

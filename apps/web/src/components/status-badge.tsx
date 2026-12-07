@@ -17,10 +17,11 @@ const variantFor = {
   rejected: "destructive",
 } as const satisfies Record<Status, string>;
 
-export function StatusBadge({ status, className }: { status: Status; className?: string }) {
+/** `label` overrides the standard wording where a screen needs its own (the colour still follows `status`). */
+export function StatusBadge({ status, label, className }: { status: Status; label?: string; className?: string }) {
   return (
     <Badge variant={variantFor[status]} data-status={status} className={className}>
-      {t.status[status]}
+      {label ?? t.status[status]}
     </Badge>
   );
 }

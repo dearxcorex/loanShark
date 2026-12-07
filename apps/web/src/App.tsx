@@ -13,10 +13,12 @@ import { LoanNewPage } from "@/pages/loans/loan-new-page";
 import { LoginPage } from "@/pages/login-page";
 import { BorrowerHomePage } from "@/pages/me/borrower-home-page";
 import { MyLoanPage } from "@/pages/me/my-loan-page";
+import { MyPaymentsPage } from "@/pages/me/my-payments-page";
+import { UploadSlipPage } from "@/pages/me/upload-slip-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
 import { UiKitPage } from "@/pages/ui-kit-page";
 import { AdminShell, adminNav } from "@/shells/admin-shell";
-import { BorrowerShell, borrowerNav } from "@/shells/borrower-shell";
+import { BorrowerShell } from "@/shells/borrower-shell";
 
 export function App() {
   return (
@@ -58,11 +60,8 @@ export function App() {
           >
             <Route index element={<BorrowerHomePage />} />
             <Route path="loans/:id" element={<MyLoanPage />} />
-            {borrowerNav
-              .filter(({ to }) => to !== "/me")
-              .map(({ to, label }) => (
-              <Route key={to} path={to} element={<PlaceholderPage title={label} />} />
-            ))}
+            <Route path="upload" element={<UploadSlipPage />} />
+            <Route path="history" element={<MyPaymentsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

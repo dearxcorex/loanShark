@@ -3,6 +3,7 @@ import {
   MAX_INSTALLMENTS,
   MAX_PAYMENT_SATANG,
   MAX_PRINCIPAL_SATANG,
+  MAX_UPLOAD_MB,
   MIN_PASSWORD_LENGTH,
 } from "@loanshark/shared";
 import { t } from "@/strings";
@@ -28,7 +29,11 @@ export function apiErrorMessage(code: string | undefined): string {
     case "borrower_inactive":
     case "invalid_transferred_at":
     case "loan_not_active":
+    case "invalid_file_type":
+    case "duplicate_slip":
       return t.errors[code];
+    case "file_too_large":
+      return t.errors.file_too_large(MAX_UPLOAD_MB);
     case "invalid_amount":
       return t.errors.invalid_amount(formatSatang(MAX_PAYMENT_SATANG));
     case "invalid_principal":
@@ -56,4 +61,7 @@ export const fieldForError: Record<string, string> = {
   borrower_inactive: "borrowerId",
   invalid_amount: "amount",
   invalid_transferred_at: "date",
+  invalid_file_type: "slip",
+  file_too_large: "slip",
+  duplicate_slip: "slip",
 };
