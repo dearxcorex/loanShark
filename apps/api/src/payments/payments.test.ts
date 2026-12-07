@@ -31,7 +31,7 @@ type LoanView = {
 
 /**
  * Admin signed in, with one active loan of 10,000 baht, no interest, in three monthly instalments:
- * 3,333 / 3,333 / 3,334 baht.
+ * 3,334 / 3,334 / 3,332 baht.
  */
 async function withLoan() {
   const ctx = await setupApp();
@@ -68,24 +68,24 @@ describe("record a manual payment", () => {
   test("an exact payment pays the first instalment and is approved straight away", async () => {
     const { pay, paid, admin } = await withLoan();
 
-    const res = await pay({ amountSatang: 333_300, note: "เงินสด" });
+    const res = await pay({ amountSatang: 333_400, note: "เงินสด" });
 
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({
       payment: {
-        amountSatang: 333_300,
+        amountSatang: 333_400,
         overpaidSatang: 0,
         source: "manual",
         status: "approved",
         note: "เงินสด",
         transferredAt: "2026-12-01T01:30:00.000Z",
         recordedBy: { id: admin.id, name: ADMIN.name },
-        allocations: [{ seq: 1, amountSatang: 333_300 }],
+        allocations: [{ seq: 1, amountSatang: 333_400 }],
       },
-      loan: { status: "active", paidSatang: 333_300, remainingSatang: 666_700 },
+      loan: { status: "active", paidSatang: 333_400, remainingSatang: 666_600 },
     });
     expect(await paid()).toEqual([
-      [333_300, "paid"],
+      [333_400, "paid"],
       [0, "unpaid"],
       [0, "unpaid"],
     ]);
@@ -103,8 +103,8 @@ describe("record a manual payment", () => {
 
     await pay({ amountSatang: 400_000 });
     expect(await paid()).toEqual([
-      [333_300, "paid"],
-      [166_700, "partial"],
+      [333_400, "paid"],
+      [166_600, "partial"],
       [0, "unpaid"],
     ]);
   });
@@ -140,9 +140,9 @@ describe("record a manual payment", () => {
     const { payments, installments } = await loan();
     expect(payments.map((p) => p.amountSatang)).toEqual([900_100, 100_000]);
     expect(payments[0]!.allocations.map((a) => [a.seq, a.amountSatang])).toEqual([
-      [1, 233_300],
-      [2, 333_300],
-      [3, 333_400],
+      [1, 233_400],
+      [2, 333_400],
+      [3, 333_200],
     ]);
     for (const p of payments) {
       expect(p.allocations.reduce((sum, a) => sum + a.amountSatang, 0) + p.overpaidSatang).toBe(p.amountSatang);
@@ -165,8 +165,8 @@ describe("record a manual payment", () => {
         amountSatang: 400_000,
         overpaidSatang: 0,
         allocations: [
-          { seq: 1, amountSatang: 333_300 },
-          { seq: 2, amountSatang: 66_700 },
+          { seq: 1, amountSatang: 333_400 },
+          { seq: 2, amountSatang: 66_600 },
         ],
         settled: false,
       },
@@ -229,12 +229,12 @@ describe("access control", () => {
 
   test("the borrower sees the payment on their own loan", async () => {
     const { pay, sessionCookie, request, loanId } = await withLoan();
-    await pay({ amountSatang: 333_300 });
+    await pay({ amountSatang: 333_400 });
     const borrowerCookie = await sessionCookie(BORROWER.phone, BORROWER.password);
 
     const mine = await (await request(`/api/me/loans/${loanId}`, { cookie: borrowerCookie })).json();
 
-    expect(mine).toMatchObject({ paidSatang: 333_300, installments: [{ seq: 1, status: "paid" }, {}, {}] });
+    expect(mine).toMatchObject({ paidSatang: 333_400, installments: [{ seq: 1, status: "paid" }, {}, {}] });
   });
 });
 

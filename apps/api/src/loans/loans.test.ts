@@ -44,9 +44,9 @@ describe("create loan", () => {
       status: "active",
       note: "ซื้อรถมอเตอร์ไซค์",
       installments: [
-        { seq: 1, dueDate: "2027-01-01", amountSatang: 353_300, paidSatang: 0, status: "unpaid" },
-        { seq: 2, dueDate: "2027-02-01", amountSatang: 353_300, paidSatang: 0, status: "unpaid" },
-        { seq: 3, dueDate: "2027-03-01", amountSatang: 353_400, paidSatang: 0, status: "unpaid" },
+        { seq: 1, dueDate: "2027-01-01", amountSatang: 353_400, paidSatang: 0, status: "unpaid" },
+        { seq: 2, dueDate: "2027-02-01", amountSatang: 353_400, paidSatang: 0, status: "unpaid" },
+        { seq: 3, dueDate: "2027-03-01", amountSatang: 353_200, paidSatang: 0, status: "unpaid" },
       ],
     });
   });

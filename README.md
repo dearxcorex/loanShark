@@ -98,7 +98,9 @@ the API, so the preview is exactly what gets saved:
 
 - **Flat interest**, frozen at creation: principal × rate × duration in the rate's period, rounded half-up to whole
   satang. Durations convert with 1 month = 30 days and 1 year = 365 days = 12 months.
-- **Instalments** are equal whole-baht amounts; the last absorbs the remainder (10,000 over 3 → 3,333 / 3,333 / 3,334).
+- **Instalments** are equal amounts rounded **up** to whole baht; the last takes what is left
+  (10,000 over 3 → 3,334 / 3,334 / 3,332; 5,350 over 30 → 179 × 29 and 159). If rounding up would leave the last
+  instalment nothing (100 over 30: 4 × 29 > 100), they round down instead (3 × 29 and 13).
   If the total is under one baht per instalment, it splits in satang instead.
 - **Due dates** step from the start date: the first is one period after it. Monthly loans keep the start day, using
   the month's last day when it has none (31 → Feb 28/29 → Mar 31).

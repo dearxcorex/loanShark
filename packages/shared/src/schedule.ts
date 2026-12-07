@@ -84,9 +84,11 @@ export function planLoan(terms: LoanTerms): LoanPlan {
   const totalInterestSatang = flatInterest(terms);
   const totalSatang = terms.principalSatang + totalInterestSatang;
   const n = terms.installmentCount;
-  // Equal instalments in whole baht, the last absorbing the remainder. Totals too small for a baht each split in satang.
+  // Equal instalments rounded up to whole baht, the last taking what is left. If rounding up would leave the last
+  // nothing (100 over 30: 4 × 29 > 100), round down instead. Totals too small for a baht each split in satang.
   const unit = totalSatang >= n * 100 ? 100 : 1;
-  const base = Math.floor(totalSatang / n / unit) * unit;
+  const up = Math.ceil(totalSatang / n / unit) * unit;
+  const base = totalSatang - up * (n - 1) > 0 ? up : Math.floor(totalSatang / n / unit) * unit;
   const installments = Array.from({ length: n }, (_, i) => ({
     seq: i + 1,
     dueDate: dueDate(terms.startDate, terms.frequency, i + 1),

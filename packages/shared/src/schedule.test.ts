@@ -14,16 +14,34 @@ const terms = (overrides: Partial<LoanTerms> = {}): LoanTerms => ({
 });
 
 describe("planLoan", () => {
-  test("zero interest: the principal is split over monthly instalments, the last absorbing the remainder", () => {
+  test("zero interest: instalments round up to whole baht, the last taking what is left", () => {
     const plan = planLoan(terms());
 
     expect(plan.totalInterestSatang).toBe(0);
     expect(plan.totalSatang).toBe(baht(10_000));
     expect(plan.installments).toEqual([
-      { seq: 1, dueDate: "2026-02-15", amountSatang: baht(3_333) },
-      { seq: 2, dueDate: "2026-03-15", amountSatang: baht(3_333) },
-      { seq: 3, dueDate: "2026-04-15", amountSatang: baht(3_334) },
+      { seq: 1, dueDate: "2026-02-15", amountSatang: baht(3_334) },
+      { seq: 2, dueDate: "2026-03-15", amountSatang: baht(3_334) },
+      { seq: 3, dueDate: "2026-04-15", amountSatang: baht(3_332) },
     ]);
+  });
+
+  test("5,000 at 7%/month over 30 daily instalments: 5,350 / 30 = 178.33 rounds up to 179, the last is 159", () => {
+    const plan = planLoan(terms({ principalSatang: baht(5_000), interestBp: 700, frequency: "daily", installmentCount: 30 }));
+
+    expect(plan.totalSatang).toBe(baht(5_350));
+    const amounts = plan.installments.map((i) => i.amountSatang);
+    expect(amounts.slice(0, 29).every((a) => a === baht(179))).toBe(true);
+    expect(amounts[29]).toBe(baht(159));
+  });
+
+  test("when rounding up would leave nothing for the last instalment, instalments round down instead", () => {
+    // 100 / 30 = 3.33: rounding up gives 4 × 29 = 116 > 100, so it is 3 × 29 and a last of 13.
+    const plan = planLoan(terms({ principalSatang: baht(100), frequency: "daily", installmentCount: 30 }));
+
+    const amounts = plan.installments.map((i) => i.amountSatang);
+    expect(amounts.slice(0, 29).every((a) => a === baht(3))).toBe(true);
+    expect(amounts[29]).toBe(baht(13));
   });
 
   describe("flat interest = principal × rate × duration in the interest period", () => {
@@ -55,12 +73,12 @@ describe("planLoan", () => {
 
       expect(plan.totalSatang).toBe(baht(11_200));
       expect(plan.installments.map((i) => i.amountSatang)).toEqual([
-        baht(1_866),
-        baht(1_866),
-        baht(1_866),
-        baht(1_866),
-        baht(1_866),
-        baht(1_870),
+        baht(1_867),
+        baht(1_867),
+        baht(1_867),
+        baht(1_867),
+        baht(1_867),
+        baht(1_865),
       ]);
     });
   });
@@ -68,7 +86,7 @@ describe("planLoan", () => {
   test("a total under one baht per instalment is split in satang instead", () => {
     const plan = planLoan(terms({ principalSatang: 250, installmentCount: 3 }));
 
-    expect(plan.installments.map((i) => i.amountSatang)).toEqual([83, 83, 84]);
+    expect(plan.installments.map((i) => i.amountSatang)).toEqual([84, 84, 82]);
   });
 
   test("property: for any terms, instalments are positive and sum to principal + interest", () => {
