@@ -177,6 +177,10 @@ const th = {
     slipPreview: "ตัวอย่างสลิป",
     amount: "จำนวนเงินที่โอน (บาท)",
     amountHint: "เติมยอดงวดถัดไปให้แล้ว แก้ได้ถ้าโอนไม่เท่านี้",
+    payCount: "จ่ายกี่งวด",
+    payCountPlaceholder: "เลือกจำนวนงวด หรือกรอกยอดเอง",
+    payCountOption: (count: number, throughSeq: number, amount: string) =>
+      `${count} งวด (ถึงงวดที่ ${throughSeq}) · ${amount}`,
     date: "วันที่โอน",
     time: "เวลา",
     note: "หมายเหตุ (ไม่บังคับ)",

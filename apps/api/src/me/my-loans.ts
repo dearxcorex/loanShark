@@ -6,6 +6,7 @@ import {
   openOwedSatang,
   owedSatang,
   paymentPunctuality,
+  payInstallmentsOptions,
 } from "@loanshark/shared";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "../db/client";
@@ -60,6 +61,8 @@ function myLoanSummary(loan: Loan, schedule: Installment[], nowMs: number) {
       ? { id: next.id, seq: next.seq, dueDate: next.dueDate, amountSatang: next.amountSatang, owedSatang: owedSatang(next) }
       : null,
     alert: active ? alertView(loan.id, dueAlert(schedule, nowMs)) : null,
+    /** What paying the next 1, 2, … open instalments would cost, for the slip form. Empty unless active. */
+    payOptions: active ? payInstallmentsOptions(schedule) : [],
   };
 }
 export type MyLoanSummary = ReturnType<typeof myLoanSummary>;

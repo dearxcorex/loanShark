@@ -129,6 +129,22 @@ describe("alerts are worked out at request time", () => {
   });
 });
 
+describe("paying several instalments at once", () => {
+  test("an active loan lists what paying the next 1, 2, … open instalments would cost", async () => {
+    const { alice, createLoan, get, setPaid } = await setup();
+    const loan = await createLoan(alice.user.id);
+    setPaid(loan.installments[0]!.id, 25_000, "partial");
+
+    const { body } = await get("/api/me/loans", alice.cookie);
+
+    expect(body.active[0].payOptions).toEqual([
+      { count: 1, throughSeq: 1, amountSatang: 75_000 },
+      { count: 2, throughSeq: 2, amountSatang: 175_000 },
+      { count: 3, throughSeq: 3, amountSatang: 275_000 },
+    ]);
+  });
+});
+
 describe("history", () => {
   test("settled, written-off and cancelled loans are history, without alerts, even if instalments are past due", async () => {
     const { alice, createLoan, get, setLoanStatus } = await setup();
@@ -141,7 +157,7 @@ describe("history", () => {
 
     expect(body.active.map((l: { id: number }) => l.id)).toEqual([live.id]);
     expect(body.history.map((l: { status: string }) => l.status).sort()).toEqual(["cancelled", "settled", "written_off"]);
-    for (const loan of body.history) expect(loan).toMatchObject({ alert: null, nextInstallment: null });
+    for (const loan of body.history) expect(loan).toMatchObject({ alert: null, nextInstallment: null, payOptions: [] });
     expect(body.alert).toMatchObject({ loanId: live.id });
   });
 });

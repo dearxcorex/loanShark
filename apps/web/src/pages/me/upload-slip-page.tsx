@@ -10,7 +10,7 @@ import {
 } from "@loanshark/shared";
 import { ArrowLeft, Camera, FileText } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -64,6 +64,13 @@ export function UploadSlipPage() {
     resolver: zodResolver(schema),
     defaultValues: { loanId: "", amount: "", note: "", ...nowInBangkok() },
   });
+
+  const loanId = useWatch({ control: form.control, name: "loanId" });
+  const amount = parseBaht(useWatch({ control: form.control, name: "amount" }) ?? "");
+  const payOptions =
+    (loans.status === "ready" ? loans.active.find((l) => String(l.id) === loanId)?.payOptions : undefined) ?? [];
+  // The count shown follows the amount, so an amount typed by hand that clears exactly N instalments shows N.
+  const payCount = payOptions.find((o) => o.amountSatang === amount)?.count;
 
   const load = useCallback(() => {
     let current = true;
@@ -208,6 +215,30 @@ export function UploadSlipPage() {
                 </Field>
               )}
             />
+
+            {payOptions.length > 1 && (
+              <Field>
+                <FieldLabel htmlFor="slip-count">{copy.payCount}</FieldLabel>
+                <Select
+                  value={payCount ? String(payCount) : ""}
+                  onValueChange={(v) => {
+                    const option = payOptions.find((o) => o.count === Number(v));
+                    if (option) form.setValue("amount", satangToBahtInput(option.amountSatang), { shouldValidate: true });
+                  }}
+                >
+                  <SelectTrigger id="slip-count" className="w-full">
+                    <SelectValue placeholder={copy.payCountPlaceholder} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {payOptions.map((o) => (
+                      <SelectItem key={o.count} value={String(o.count)}>
+                        {copy.payCountOption(o.count, o.throughSeq, formatSatang(o.amountSatang))}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            )}
 
             <Controller
               name="amount"
