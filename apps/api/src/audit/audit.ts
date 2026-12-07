@@ -8,9 +8,10 @@ export type AuditAction =
   | "borrower.updated"
   | "borrower.deactivated"
   | "borrower.reactivated"
-  | "borrower.password_reset";
+  | "borrower.password_reset"
+  | "loan.created";
 
-export type AuditEntity = "user";
+export type AuditEntity = "user" | "loan";
 
 export type AuditInput = {
   actorId: number | null;

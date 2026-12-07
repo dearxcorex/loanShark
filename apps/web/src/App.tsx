@@ -8,6 +8,9 @@ import { BorrowerDetailPage } from "@/pages/borrowers/borrower-detail-page";
 import { BorrowerListPage } from "@/pages/borrowers/borrower-list-page";
 import { BorrowerNewPage } from "@/pages/borrowers/borrower-new-page";
 import { ChangePasswordPage } from "@/pages/change-password-page";
+import { LoanDetailPage } from "@/pages/loans/loan-detail-page";
+import { LoanListPage } from "@/pages/loans/loan-list-page";
+import { LoanNewPage } from "@/pages/loans/loan-new-page";
 import { LoginPage } from "@/pages/login-page";
 import { PlaceholderPage } from "@/pages/placeholder-page";
 import { UiKitPage } from "@/pages/ui-kit-page";
@@ -34,8 +37,11 @@ export function App() {
             <Route path="borrowers" element={<BorrowerListPage />} />
             <Route path="borrowers/new" element={<BorrowerNewPage />} />
             <Route path="borrowers/:id" element={<BorrowerDetailPage />} />
+            <Route path="loans" element={<LoanListPage />} />
+            <Route path="loans/new" element={<LoanNewPage />} />
+            <Route path="loans/:id" element={<LoanDetailPage />} />
             {adminNav
-              .filter(({ to }) => to !== "/admin" && to !== "/admin/borrowers")
+              .filter(({ to }) => !["/admin", "/admin/borrowers", "/admin/loans"].includes(to))
               .map(({ to, label }) => (
                 <Route key={to} path={to} element={<PlaceholderPage title={label} />} />
               ))}

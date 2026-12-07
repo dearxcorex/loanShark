@@ -8,6 +8,7 @@ export type Status = keyof typeof t.status;
  * The tangerine accent is never used for a status (it is reserved for buttons and highlights).
  */
 const variantFor = {
+  unpaid: "neutral",
   paid: "success",
   approved: "success",
   partial: "partial",

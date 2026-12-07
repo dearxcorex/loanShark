@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MIN_PASSWORD_LENGTH } from "@loanshark/shared";
-import { KeyRound, UserCheck, UserX } from "lucide-react";
+import { FileText, KeyRound, Plus, UserCheck, UserX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 import { api } from "@/api";
@@ -84,6 +84,22 @@ function BorrowerDetail({ borrower, onChange }: BorrowerProps) {
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <BorrowerStatus borrower={borrower} />
           <span>{copy.since(formatThaiDate(new Date(borrower.createdAt)))}</span>
+        </div>
+        <div className="flex flex-wrap gap-2 pt-2">
+          {borrower.active && (
+            <Button asChild size="sm">
+              <Link to={`/admin/loans/new?borrowerId=${borrower.id}`}>
+                <Plus aria-hidden />
+                {t.loans.add}
+              </Link>
+            </Button>
+          )}
+          <Button asChild size="sm" variant="outline">
+            <Link to={`/admin/loans?borrowerId=${borrower.id}`}>
+              <FileText aria-hidden />
+              {t.loans.viewLoans}
+            </Link>
+          </Button>
         </div>
       </div>
       <EditCard borrower={borrower} onChange={onChange} />

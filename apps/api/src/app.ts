@@ -5,6 +5,7 @@ import { authGuards, publicUser } from "./auth/guards";
 import { authRoutes } from "./auth/routes";
 import { borrowerRoutes } from "./borrowers/routes";
 import type { Db } from "./db/client";
+import { loanRoutes } from "./loans/routes";
 import { spa } from "./spa";
 
 export type AppDeps = {
@@ -30,6 +31,7 @@ export function createApp({
     .use(authGuards({ db, now }))
     .use(authRoutes({ db, now, secureCookies, trustProxy }))
     .use(borrowerRoutes({ db, now }))
+    .use(loanRoutes({ db, now }))
     .get("/health", () => {
       db.get(sql`select 1`);
       return { status: "ok" as const, db: "ok" as const };

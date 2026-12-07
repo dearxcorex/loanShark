@@ -1,4 +1,4 @@
-import { MIN_PASSWORD_LENGTH } from "@loanshark/shared";
+import { formatSatang, MAX_INSTALLMENTS, MAX_PRINCIPAL_SATANG, MIN_PASSWORD_LENGTH } from "@loanshark/shared";
 import { t } from "@/strings";
 
 /** The `error` code from an API error body (`{ error: "phone_taken" }`), if there is one. */
@@ -16,7 +16,15 @@ export function apiErrorMessage(code: string | undefined): string {
     case "phone_taken":
     case "wrong_password":
     case "same_password":
+    case "invalid_interest":
+    case "invalid_start_date":
+    case "borrower_not_found":
+    case "borrower_inactive":
       return t.errors[code];
+    case "invalid_principal":
+      return t.errors.invalid_principal(formatSatang(MAX_PRINCIPAL_SATANG));
+    case "invalid_installment_count":
+      return t.errors.invalid_installment_count(MAX_INSTALLMENTS);
     case "weak_password":
       return t.errors.weak_password(MIN_PASSWORD_LENGTH);
     default:
@@ -30,4 +38,10 @@ export const fieldForError: Record<string, string> = {
   phone_taken: "phone",
   invalid_name: "name",
   weak_password: "password",
+  invalid_principal: "principal",
+  invalid_interest: "interestRate",
+  invalid_installment_count: "installmentCount",
+  invalid_start_date: "startDate",
+  borrower_not_found: "borrowerId",
+  borrower_inactive: "borrowerId",
 };

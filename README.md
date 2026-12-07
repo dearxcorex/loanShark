@@ -88,6 +88,24 @@ Admins manage borrowers at `/admin/borrowers` (API: `/api/admin/borrowers`). A n
 password from the admin and must set their own at first login. Resetting a password does the same and signs the
 borrower out everywhere; deactivating signs them out and blocks login until reactivated.
 
+## Loans
+
+Admins create loans at `/admin/loans/new` (API: `POST /api/admin/loans`), with a live schedule preview, and see them at
+`/admin/loans` (filter by borrower and status) and `/admin/loans/:id`. Only active borrowers can get a new loan.
+
+The interest and schedule logic is `planLoan` in `packages/shared/src/schedule.ts`, shared by the form preview and
+the API, so the preview is exactly what gets saved:
+
+- **Flat interest**, frozen at creation: principal × rate × duration in the rate's period, rounded half-up to whole
+  satang. Durations convert with 1 month = 30 days and 1 year = 365 days = 12 months.
+- **Instalments** are equal whole-baht amounts; the last absorbs the remainder (10,000 over 3 → 3,333 / 3,333 / 3,334).
+  If the total is under one baht per instalment, it splits in satang instead.
+- **Due dates** step from the start date: the first is one period after it. Monthly loans keep the start day, using
+  the month's last day when it has none (31 → Feb 28/29 → Mar 31).
+- Limits: principal ≤ 100 million baht, rate ≤ 1,000% per period, 1–1,000 instalments (`loanTermsError`).
+
+The loan, its instalments and the `loan.created` audit entry are written in one transaction.
+
 ## Audit log
 
 Every admin change writes a row to `audit_log` with `writeAudit(tx, …)` (`apps/api/src/audit/audit.ts`), inside the

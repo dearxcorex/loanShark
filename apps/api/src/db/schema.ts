@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { FREQUENCIES, INSTALLMENT_STATUSES, INTEREST_PERIODS, LOAN_STATUSES } from "@loanshark/shared";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("users", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -52,3 +53,49 @@ export const auditLog = sqliteTable(
     index("audit_log_entity_idx").on(table.entity, table.entityId),
   ],
 );
+
+/** A loan to one borrower. Its terms and total interest are frozen at creation (see `planLoan`). */
+export const loans = sqliteTable(
+  "loans",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    borrowerId: integer("borrower_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    principalSatang: integer("principal_satang").notNull(),
+    /** Flat rate per `interest_period`, in basis points. */
+    interestBp: integer("interest_bp").notNull(),
+    interestPeriod: text("interest_period", { enum: INTEREST_PERIODS }).notNull(),
+    totalInterestSatang: integer("total_interest_satang").notNull(),
+    frequency: text("frequency", { enum: FREQUENCIES }).notNull(),
+    installmentCount: integer("installment_count").notNull(),
+    /** Bangkok calendar date, `YYYY-MM-DD`. */
+    startDate: text("start_date").notNull(),
+    status: text("status", { enum: LOAN_STATUSES }).notNull().default("active"),
+    note: text("note"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("loans_borrower_id_idx").on(table.borrowerId), index("loans_status_idx").on(table.status)],
+);
+
+export type Loan = typeof loans.$inferSelect;
+
+export const installments = sqliteTable(
+  "installments",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    loanId: integer("loan_id")
+      .notNull()
+      .references(() => loans.id, { onDelete: "cascade" }),
+    /** 1-based position in the schedule. */
+    seq: integer("seq").notNull(),
+    /** Bangkok calendar date, `YYYY-MM-DD`. */
+    dueDate: text("due_date").notNull(),
+    amountSatang: integer("amount_satang").notNull(),
+    paidSatang: integer("paid_satang").notNull().default(0),
+    status: text("status", { enum: INSTALLMENT_STATUSES }).notNull().default("unpaid"),
+  },
+  (table) => [uniqueIndex("installments_loan_seq_idx").on(table.loanId, table.seq)],
+);
+
+export type Installment = typeof installments.$inferSelect;
