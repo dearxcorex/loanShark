@@ -1,6 +1,6 @@
 import { LOAN_STATUSES, type LoanStatus } from "@loanshark/shared";
-import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronRight, Plus } from "lucide-react";
+import { type MouseEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api } from "@/api";
 import { Money } from "@/components/money";
@@ -10,9 +10,10 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatThaiDay } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { t } from "@/strings";
 import type { Borrower } from "../borrowers/borrower-status";
-import { type AdminLoan, LoanStatusBadge, type LoanSummary, termsSummary } from "./loan-parts";
+import { type AdminLoan, LoanStatusBadge, type LoanSummary, ScheduleTable, termsSummary } from "./loan-parts";
 import { RecordPaymentRowAction } from "./record-payment-dialog";
 
 const copy = t.loans;
@@ -137,6 +138,9 @@ export function LoanListPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <span className="sr-only">{copy.colExpand}</span>
+                </TableHead>
                 <TableHead>{copy.colLoan}</TableHead>
                 <TableHead>{copy.colBorrower}</TableHead>
                 <TableHead className="text-right">{copy.colPrincipal}</TableHead>
@@ -151,37 +155,143 @@ export function LoanListPage() {
             </TableHeader>
             <TableBody>
               {state.loans.map((loan) => (
-                <TableRow key={loan.id}>
-                  <TableCell>
-                    <Link to={`/admin/loans/${loan.id}`} className="font-mono font-medium tabular-nums hover:underline">
-                      {copy.loanNo(loan.id)}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <Link to={`/admin/borrowers/${loan.borrower.id}`} className="hover:underline">
-                      {loan.borrower.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Money satang={loan.principalSatang} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Money satang={loan.totalSatang} />
-                  </TableCell>
-                  <TableCell>{termsSummary(loan.installmentCount, loan.frequency)}</TableCell>
-                  <TableCell>{formatThaiDay(loan.startDate)}</TableCell>
-                  <TableCell>
-                    <LoanStatusBadge status={loan.status} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {loan.status === "active" && <RecordPaymentRowAction loanId={loan.id} onChange={replaceLoan} />}
-                  </TableCell>
-                </TableRow>
+                <LoanRow key={loan.id} loan={loan} onChange={replaceLoan} />
               ))}
             </TableBody>
           </Table>
         )}
       </Card>
     </section>
+  );
+}
+
+/** Columns in a loan row, so the expanded schedule can span them all. */
+const COLUMN_COUNT = 9;
+
+type ScheduleState = { status: "loading" } | { status: "error" } | { status: "ready"; loan: AdminLoan };
+
+/**
+ * One loan in the list. Clicking the row (or its chevron) shows the instalment schedule underneath. The list
+ * only has summaries, so the schedule loads the first time the row opens; a payment recorded from the row
+ * refreshes it.
+ */
+function LoanRow({ loan, onChange }: { loan: LoanSummary; onChange: (loan: AdminLoan) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const [schedule, setSchedule] = useState<ScheduleState | null>(null);
+
+  const load = () => {
+    setSchedule({ status: "loading" });
+    api.admin
+      .loans({ id: loan.id })
+      .get()
+      .then(({ data }) => setSchedule(data ? { status: "ready", loan: data } : { status: "error" }))
+      .catch(() => setSchedule({ status: "error" }));
+  };
+
+  const toggle = () => {
+    if (!expanded && schedule?.status !== "ready") load();
+    setExpanded(!expanded);
+  };
+
+  /**
+   * The whole row toggles, except its links and buttons, which do their own thing. Clicks from the payment
+   * dialog bubble here through React's portal, so only clicks inside the row's own DOM count.
+   */
+  const onRowClick = (event: MouseEvent<HTMLTableRowElement>) => {
+    const target = event.target as HTMLElement;
+    if (!event.currentTarget.contains(target) || target.closest("a, button")) return;
+    if (window.getSelection()?.toString()) return; // Selecting text, not clicking.
+    toggle();
+  };
+
+  const changed = (updated: AdminLoan) => {
+    setSchedule({ status: "ready", loan: updated });
+    onChange(updated);
+  };
+
+  const scheduleId = `loan-${loan.id}-schedule`;
+  return (
+    <>
+      <TableRow onClick={onRowClick} className="cursor-pointer">
+        <TableCell className="pr-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            aria-expanded={expanded}
+            aria-controls={expanded ? scheduleId : undefined}
+            aria-label={expanded ? copy.hideSchedule(loan.id) : copy.showSchedule(loan.id)}
+            onClick={toggle}
+          >
+            <ChevronRight aria-hidden className={cn("transition-transform", expanded && "rotate-90")} />
+          </Button>
+        </TableCell>
+        <TableCell>
+          <Link to={`/admin/loans/${loan.id}`} className="font-mono font-medium tabular-nums hover:underline">
+            {copy.loanNo(loan.id)}
+          </Link>
+        </TableCell>
+        <TableCell>
+          <Link to={`/admin/borrowers/${loan.borrower.id}`} className="hover:underline">
+            {loan.borrower.name}
+          </Link>
+        </TableCell>
+        <TableCell className="text-right">
+          <Money satang={loan.principalSatang} />
+        </TableCell>
+        <TableCell className="text-right">
+          <Money satang={loan.totalSatang} />
+        </TableCell>
+        <TableCell>{termsSummary(loan.installmentCount, loan.frequency)}</TableCell>
+        <TableCell>{formatThaiDay(loan.startDate)}</TableCell>
+        <TableCell>
+          <LoanStatusBadge status={loan.status} />
+        </TableCell>
+        <TableCell className="text-right">
+          {loan.status === "active" && <RecordPaymentRowAction loanId={loan.id} onChange={changed} />}
+        </TableCell>
+      </TableRow>
+      {expanded && (
+        <TableRow id={scheduleId} className="bg-muted/30 hover:bg-muted/30">
+          <TableCell colSpan={COLUMN_COUNT} className="p-0">
+            <ExpandedSchedule state={schedule} onRetry={load} />
+          </TableCell>
+        </TableRow>
+      )}
+    </>
+  );
+}
+
+function ExpandedSchedule({ state, onRetry }: { state: ScheduleState | null; onRetry: () => void }) {
+  if (!state || state.status === "loading") {
+    return <p className="px-6 py-4 text-sm text-muted-foreground">{t.common.loading}</p>;
+  }
+  if (state.status === "error") {
+    return (
+      <div className="flex items-center gap-3 px-6 py-4 text-sm">
+        <p role="alert" className="text-destructive">
+          {copy.scheduleLoadFailed}
+        </p>
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          {copy.retry}
+        </Button>
+      </div>
+    );
+  }
+  const { loan } = state;
+  return (
+    <div className="flex flex-col gap-2 py-3 pl-12">
+      <p className="flex flex-wrap gap-x-6 gap-y-1 px-2 text-sm">
+        <span>
+          <span className="text-muted-foreground">{copy.colPaid} </span>
+          <Money satang={loan.paidSatang} />
+        </span>
+        <span>
+          <span className="text-muted-foreground">{copy.remaining} </span>
+          <Money satang={loan.remainingSatang} className="font-semibold" />
+        </span>
+      </p>
+      <ScheduleTable rows={loan.installments} />
+    </div>
   );
 }

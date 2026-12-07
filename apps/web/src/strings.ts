@@ -273,6 +273,11 @@ const th = {
     colStart: "เริ่ม",
     colStatus: "สถานะ",
     colActions: "การทำรายการ",
+    colExpand: "ตารางผ่อน",
+    showSchedule: (id: number) => `แสดงตารางผ่อนสัญญา #${id}`,
+    hideSchedule: (id: number) => `ซ่อนตารางผ่อนสัญญา #${id}`,
+    scheduleLoadFailed: "โหลดตารางผ่อนไม่ได้",
+    retry: "ลองใหม่",
     loanNo: (id: number) => `#${id}`,
     status: {
       active: "กำลังผ่อน",
