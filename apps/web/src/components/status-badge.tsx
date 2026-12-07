@@ -15,6 +15,7 @@ const variantFor = {
   pending: "neutral",
   overdue: "destructive",
   rejected: "destructive",
+  closed: "neutral",
 } as const satisfies Record<Status, string>;
 
 /** `label` overrides the standard wording where a screen needs its own (the colour still follows `status`). */

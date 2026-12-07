@@ -81,6 +81,10 @@ export const loans = sqliteTable(
     status: text("status", { enum: LOAN_STATUSES }).notNull().default("active"),
     note: text("note"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** When the loan left `active` (settled, written off or cancelled). Null while active. */
+    closedAt: integer("closed_at", { mode: "timestamp_ms" }),
+    /** Why it was written off or cancelled, or the admin's note on an early settlement. */
+    closedReason: text("closed_reason"),
   },
   (table) => [index("loans_borrower_id_idx").on(table.borrowerId), index("loans_status_idx").on(table.status)],
 );

@@ -10,16 +10,22 @@ export type Frequency = (typeof FREQUENCIES)[number];
 export const LOAN_STATUSES = ["active", "settled", "written_off", "cancelled"] as const;
 export type LoanStatus = (typeof LOAN_STATUSES)[number];
 
-/** An instalment starts `unpaid`; payments make it `partial`, then `paid`. */
-export const INSTALLMENT_STATUSES = ["unpaid", "partial", "paid"] as const;
+/**
+ * An instalment starts `unpaid`; payments make it `partial`, then `paid`. `closed`: no longer owed, because the loan
+ * was settled early for less or cancelled. Paid and closed instalments are locked.
+ */
+export const INSTALLMENT_STATUSES = ["unpaid", "partial", "paid", "closed"] as const;
 export type InstallmentStatus = (typeof INSTALLMENT_STATUSES)[number];
 
 /** Only `approved` payments count towards a loan. Manual payments are approved when recorded. */
 export const PAYMENT_STATUSES = ["pending", "approved", "rejected"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-/** `slip`: the borrower uploaded a transfer slip. `manual`: the admin recorded cash or another payment. */
-export const PAYMENT_SOURCES = ["slip", "manual"] as const;
+/**
+ * `slip`: the borrower uploaded a transfer slip. `manual`: the admin recorded cash or another payment.
+ * `settlement`: the final amount the admin accepted when settling a loan early.
+ */
+export const PAYMENT_SOURCES = ["slip", "manual", "settlement"] as const;
 export type PaymentSource = (typeof PAYMENT_SOURCES)[number];
 
 /** What the admin chooses when creating a loan. Dates are Bangkok calendar dates, `YYYY-MM-DD`. */

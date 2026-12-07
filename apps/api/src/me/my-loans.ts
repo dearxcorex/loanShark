@@ -1,4 +1,4 @@
-import { type DueState, dueAlert, dueState, owedSatang } from "@loanshark/shared";
+import { type DueState, dueAlert, dueState, openOwedSatang, owedSatang } from "@loanshark/shared";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { type Installment, type Loan, installments, loans } from "../db/schema";
@@ -42,8 +42,11 @@ function myLoanSummary(loan: Loan, schedule: Installment[], nowMs: number) {
     startDate: loan.startDate,
     status: loan.status,
     paidSatang,
-    /** Total less payments. For history loans this is what was never paid (e.g. the written-off amount). */
-    remainingSatang: Math.max(0, totalSatang - paidSatang),
+    /**
+     * Still owed on unpaid and part-paid instalments. For a written-off loan, what was never paid; 0 once settled
+     * or cancelled (their leftover instalments are closed).
+     */
+    remainingSatang: openOwedSatang(schedule),
     nextInstallment: next
       ? { id: next.id, seq: next.seq, dueDate: next.dueDate, amountSatang: next.amountSatang, owedSatang: owedSatang(next) }
       : null,

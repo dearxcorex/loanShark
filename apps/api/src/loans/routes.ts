@@ -2,6 +2,7 @@ import { FREQUENCIES, INTEREST_PERIODS, LOAN_STATUSES } from "@loanshark/shared"
 import { Elysia, t } from "elysia";
 import { type AuthDeps, authGuards } from "../auth/guards";
 import { PaymentInputError, PaymentLoanNotFoundError, paymentService } from "../payments/payments";
+import { LoanActionError, loanLifecycleService } from "./lifecycle";
 import { LoanInputError, LoanNotFoundError, loanService } from "./loans";
 
 const idParams = t.Object({ id: t.Integer({ minimum: 1 }) });
@@ -10,12 +11,14 @@ const idParams = t.Object({ id: t.Integer({ minimum: 1 }) });
 export function loanRoutes({ db, now }: AuthDeps) {
   const loanSvc = loanService(db, now);
   const paymentSvc = paymentService(db, now);
+  const lifecycle = loanLifecycleService(db, now);
 
   return new Elysia({ prefix: "/admin/loans" })
     .use(authGuards({ db, now }))
     .onError(({ error, status }) => {
       if (error instanceof LoanInputError) return status(422, { error: error.code });
       if (error instanceof PaymentInputError) return status(422, { error: error.code });
+      if (error instanceof LoanActionError) return status(422, { error: error.code });
       if (error instanceof LoanNotFoundError || error instanceof PaymentLoanNotFoundError) {
         return status(404, { error: "not_found" as const });
       }
@@ -59,6 +62,65 @@ export function loanRoutes({ db, now }: AuthDeps) {
           amountSatang: t.Number(),
           transferredAt: t.String({ maxLength: 40 }),
           note: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
+        }),
+      },
+    )
+    /** Settle early for a final amount (a discount or the full payoff). Returns the updated loan. */
+    .post(
+      "/:id/settle",
+      ({ params, body, user }) => {
+        lifecycle.settle(user.id, params.id, body);
+        return loanSvc.get(params.id);
+      },
+      {
+        requireAdmin: true,
+        parse: "json",
+        params: idParams,
+        body: t.Object({
+          amountSatang: t.Number(),
+          transferredAt: t.String({ maxLength: 40 }),
+          note: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
+        }),
+      },
+    )
+    .post(
+      "/:id/write-off",
+      ({ params, body, user }) => {
+        lifecycle.writeOff(user.id, params.id, body.reason);
+        return loanSvc.get(params.id);
+      },
+      { requireAdmin: true, parse: "json", params: idParams, body: t.Object({ reason: t.String({ maxLength: 500 }) }) },
+    )
+    /** Only for a loan with no approved payments. Nothing is deleted. */
+    .post(
+      "/:id/cancel",
+      ({ params, body, user }) => {
+        lifecycle.cancel(user.id, params.id, body.reason);
+        return loanSvc.get(params.id);
+      },
+      {
+        requireAdmin: true,
+        parse: "json",
+        params: idParams,
+        body: t.Object({ reason: t.Optional(t.Nullable(t.String({ maxLength: 500 }))) }),
+      },
+    )
+    /** New due dates and amounts for instalments not yet fully paid. Unchanged entries are ignored. */
+    .patch(
+      "/:id/installments",
+      ({ params, body, user }) => {
+        lifecycle.editSchedule(user.id, params.id, body.installments);
+        return loanSvc.get(params.id);
+      },
+      {
+        requireAdmin: true,
+        parse: "json",
+        params: idParams,
+        body: t.Object({
+          installments: t.Array(
+            t.Object({ id: t.Integer({ minimum: 1 }), dueDate: t.String({ maxLength: 10 }), amountSatang: t.Number() }),
+            { maxItems: 1_000 },
+          ),
         }),
       },
     );

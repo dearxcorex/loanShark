@@ -145,6 +145,29 @@ preview, and the API uses it when applying a payment:
 `applyPayment` (`apps/api/src/payments/payments.ts`) writes the allocations, instalment updates, settlement and the
 `payment.manual_recorded` audit entry in one transaction, together with the payment row. Slip approval reuses it.
 
+## Loan lifecycle
+
+From the loan detail page an admin can end or reshape an **active** loan. Settled, written-off and cancelled are
+final: every action below, manual payments, slip uploads and slip approvals on such a loan get 422 `loan_not_active`.
+Each action has a confirmation dialog and writes an audit entry (`loan.settled`, `loan.written_off`,
+`loan.cancelled`, `loan.schedule_edited`) with the state before and after, in the same transaction.
+The rules live in `apps/api/src/loans/lifecycle.ts`.
+
+- **Settle early** (`POST /api/admin/loans/:id/settle`): a final amount from 0 up to what is still owed
+  (more is 422 `settlement_exceeds_remaining`). It is stored as an approved payment with source `settlement` and
+  applied like any other; instalments still owed afterwards become `closed`. The difference is the discount.
+- **Write off** (`POST …/write-off`): needs a reason. The schedule is kept as is, so what is left unpaid shows what was lost.
+- **Cancel** (`POST …/cancel`): only while the loan has no approved payment (else 422 `loan_has_payments`).
+  Nothing is deleted: the schedule is closed and the loan stays in history. Pending slips stay for the admin to reject.
+- **Edit schedule** (`PATCH …/installments`): new due dates and amounts for instalments not fully paid, checked by
+  `planScheduleEdit` (`packages/shared/src/schedule-edit.ts`), which the dialog also uses for its preview. Paid and
+  closed instalments are locked; a part-paid one cannot go below `paid_satang`; due dates stay in order. If the
+  schedule total changes, the dialog shows the difference before saving, and the loan page shows the new schedule
+  total next to the contract total. If nothing is owed afterwards, the loan settles.
+
+The loan keeps `closed_at` and `closed_reason` (write-off/cancel reason, or the settlement note). "Remaining" is
+what is still owed on unpaid and part-paid instalments (`openOwedSatang`), so closed instalments no longer count.
+
 ## Slip uploads
 
 Borrowers send transfer slips at `/me/upload` (**Upload slip** on the home screen), choosing one of their active loans.

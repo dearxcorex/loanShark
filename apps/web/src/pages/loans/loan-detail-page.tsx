@@ -17,6 +17,8 @@ import {
   ScheduleTable,
   termsSummary,
 } from "./loan-parts";
+import { EditScheduleDialog } from "./edit-schedule-dialog";
+import { CancelLoanDialog, SettleDialog, WriteOffDialog } from "./lifecycle-dialogs";
 import { PaymentHistory } from "./payment-history";
 import { RecordPaymentDialog } from "./record-payment-dialog";
 
@@ -76,12 +78,10 @@ function LoanDetail({ loan, onChange }: { loan: AdminLoan; onChange: (loan: Admi
           </Link>
           <span>{copy.createdOn(formatThaiDate(new Date(loan.createdAt)))}</span>
         </div>
-        {loan.status === "active" && (
-          <div className="pt-2">
-            <RecordPaymentDialog loan={loan} onRecorded={onChange} />
-          </div>
-        )}
+        {loan.status === "active" && <LoanActions loan={loan} onChange={onChange} />}
       </div>
+
+      {loan.status !== "active" && <ClosedNotice loan={loan} />}
 
       {loan.overpaidSatang > 0 && (
         <p role="alert" className="flex items-start gap-2 rounded-card bg-destructive-soft p-4 text-sm text-destructive">
@@ -120,6 +120,14 @@ function LoanDetail({ loan, onChange }: { loan: AdminLoan; onChange: (loan: Admi
               <dd className="text-right">
                 <Money satang={loan.paidSatang} />
               </dd>
+              {loan.scheduleTotalSatang !== loan.totalSatang && (
+                <>
+                  <dt className="text-muted-foreground">{copy.scheduleTotal}</dt>
+                  <dd className="text-right">
+                    <Money satang={loan.scheduleTotalSatang} />
+                  </dd>
+                </>
+              )}
               <dt className="font-medium">{copy.remaining}</dt>
               <dd className="text-right">
                 <Money satang={loan.remainingSatang} className="font-semibold" />
@@ -140,5 +148,39 @@ function LoanDetail({ loan, onChange }: { loan: AdminLoan; onChange: (loan: Admi
 
       <PaymentHistory payments={loan.payments} />
     </>
+  );
+}
+
+/** What the admin can do with an active loan. Cancel is only offered while no payment has been approved. */
+function LoanActions({ loan, onChange }: { loan: AdminLoan; onChange: (loan: AdminLoan) => void }) {
+  const hasApprovedPayment = loan.payments.some((p) => p.status === "approved");
+  return (
+    <div role="group" aria-label={t.lifecycle.actions} className="flex flex-wrap items-center gap-2 pt-2">
+      <RecordPaymentDialog loan={loan} onRecorded={onChange} />
+      {/* Keyed so its validation (at most what is still owed) follows the latest remaining amount. */}
+      <SettleDialog key={loan.remainingSatang} loan={loan} onDone={onChange} />
+      <EditScheduleDialog loan={loan} onDone={onChange} />
+      <WriteOffDialog loan={loan} onDone={onChange} />
+      {!hasApprovedPayment && <CancelLoanDialog loan={loan} onDone={onChange} />}
+    </div>
+  );
+}
+
+/** When and why a settled, written-off or cancelled loan was closed. */
+function ClosedNotice({ loan }: { loan: AdminLoan }) {
+  const reason = loan.closedReason;
+  return (
+    <div className="flex flex-col gap-1 rounded-card bg-muted/60 p-4 text-sm">
+      {loan.closedAt && (
+        <p className="font-medium">
+          {t.lifecycle.closedOn(copy.status[loan.status], formatThaiDate(new Date(loan.closedAt)))}
+        </p>
+      )}
+      {reason && (
+        <p className="whitespace-pre-wrap text-muted-foreground">
+          {loan.status === "settled" ? t.lifecycle.settledNote(reason) : t.lifecycle.closedReason(reason)}
+        </p>
+      )}
+    </div>
   );
 }

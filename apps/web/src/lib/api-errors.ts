@@ -33,6 +33,14 @@ export function apiErrorMessage(code: string | undefined): string {
     case "duplicate_slip":
     case "reason_required":
     case "already_reviewed":
+    case "loan_has_payments":
+    case "settlement_exceeds_remaining":
+    case "installment_not_found":
+    case "installment_locked":
+    case "invalid_installment_amount":
+    case "amount_below_paid":
+    case "invalid_due_date":
+    case "due_dates_out_of_order":
       return t.errors[code];
     case "file_too_large":
       return t.errors.file_too_large(MAX_UPLOAD_MB);
@@ -62,6 +70,7 @@ export const fieldForError: Record<string, string> = {
   borrower_not_found: "borrowerId",
   borrower_inactive: "borrowerId",
   invalid_amount: "amount",
+  settlement_exceeds_remaining: "amount",
   invalid_transferred_at: "date",
   invalid_file_type: "slip",
   file_too_large: "slip",

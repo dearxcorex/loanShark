@@ -10,6 +10,10 @@ export type AuditAction =
   | "borrower.reactivated"
   | "borrower.password_reset"
   | "loan.created"
+  | "loan.settled"
+  | "loan.written_off"
+  | "loan.cancelled"
+  | "loan.schedule_edited"
   | "payment.manual_recorded"
   | "payment.approved"
   | "payment.rejected";

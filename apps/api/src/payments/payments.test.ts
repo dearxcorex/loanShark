@@ -248,6 +248,8 @@ describe("applyPayment (shared with slip approval)", () => {
         amountSatang: 1_000_000,
         transferredAt: new Date(),
         status,
+        // Approval always stamps the review time (`applyPayment` settles the loan at that instant).
+        reviewedAt: status === "approved" ? new Date() : null,
         source: "slip",
         createdAt: new Date(),
       })

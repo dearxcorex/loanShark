@@ -48,6 +48,17 @@ export {
   planLoan,
 } from "./schedule.ts";
 export {
+  type EditableInstallment,
+  type InstallmentEdit,
+  isLockedInstallment,
+  isOpenInstallment,
+  openOwedSatang,
+  planScheduleEdit,
+  type ScheduleChange,
+  type ScheduleEditErrorCode,
+  type ScheduleEditPlan,
+} from "./schedule-edit.ts";
+export {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MB,
   sniffUploadType,

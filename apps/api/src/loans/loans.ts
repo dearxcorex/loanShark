@@ -1,4 +1,11 @@
-import { type LoanStatus, type LoanTerms, type LoanTermsErrorCode, loanTermsError, planLoan } from "@loanshark/shared";
+import {
+  type LoanStatus,
+  type LoanTerms,
+  type LoanTermsErrorCode,
+  loanTermsError,
+  openOwedSatang,
+  planLoan,
+} from "@loanshark/shared";
 import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 import { writeAudit } from "../audit/audit";
 import type { Db } from "../db/client";
@@ -36,6 +43,10 @@ function loanSummary(loan: Loan, borrower: BorrowerRef) {
     status: loan.status,
     note: loan.note,
     createdAt: loan.createdAt.toISOString(),
+    /** When the loan was settled, written off or cancelled. Null while active. */
+    closedAt: loan.closedAt?.toISOString() ?? null,
+    /** The write-off or cancel reason, or the note on an early settlement. */
+    closedReason: loan.closedReason,
   };
 }
 export type LoanSummary = ReturnType<typeof loanSummary>;
@@ -69,8 +80,11 @@ export function loanService(db: Db, now: () => number) {
     const paidSatang = schedule.reduce((sum, i) => sum + i.paidSatang, 0);
     return {
       ...summary,
+      /** The schedule's total today. Differs from `totalSatang` (the contract) once the admin edits instalments. */
+      scheduleTotalSatang: schedule.reduce((sum, i) => sum + i.amountSatang, 0),
       paidSatang,
-      remainingSatang: Math.max(0, summary.totalSatang - paidSatang),
+      /** Still owed on unpaid and part-paid instalments. For a written-off loan, the amount lost. */
+      remainingSatang: openOwedSatang(schedule),
       /** Money received beyond the last instalment, across all payments. The admin has to refund or reassign it. */
       overpaidSatang: history.reduce((sum, p) => sum + p.overpaidSatang, 0),
       installments: schedule.map(installmentView),

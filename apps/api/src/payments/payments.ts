@@ -94,8 +94,14 @@ export type PaymentView = ReturnType<typeof listLoanPayments>[number];
  * Applies an approved payment to its loan inside `tx`: allocates it oldest instalment first, records the allocations,
  * updates the instalments, and settles an active loan once nothing is owed. Slip approval (ticket 09) reuses this.
  */
-export function applyPayment(tx: Tx, payment: Pick<Payment, "id" | "loanId" | "amountSatang" | "status">) {
+export function applyPayment(
+  tx: Tx,
+  payment: Pick<Payment, "id" | "loanId" | "amountSatang" | "status" | "reviewedAt">,
+) {
   if (payment.status !== "approved") throw new Error(`payment ${payment.id} is ${payment.status}, not approved`);
+  // Approval stamps `reviewedAt` with the app clock; settling the loan uses the same instant.
+  const { reviewedAt } = payment;
+  if (!reviewedAt) throw new Error(`approved payment ${payment.id} has no reviewedAt`);
   const { loanId } = payment;
   const schedule = tx.select().from(installments).where(eq(installments.loanId, loanId)).all();
   const { allocations, overpaidSatang } = allocatePayment(schedule, payment.amountSatang);
@@ -125,7 +131,7 @@ export function applyPayment(tx: Tx, payment: Pick<Payment, "id" | "loanId" | "a
     !stillOwed &&
     tx
       .update(loans)
-      .set({ status: "settled" })
+      .set({ status: "settled", closedAt: reviewedAt })
       .where(and(eq(loans.id, loanId), eq(loans.status, "active")))
       .returning({ id: loans.id })
       .all().length > 0;
