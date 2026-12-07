@@ -19,6 +19,13 @@ export {
 
 /** Every API route is mounted under this prefix; everything else is the SPA. */
 export const API_BASE_PATH = "/api";
+export {
+  type InstallmentTiming,
+  type PaidEvent,
+  paymentPunctuality,
+  type PunctualityInput,
+  type PunctualityStats,
+} from "./punctuality.ts";
 export { formatPhone, normalizePhone } from "./phone.ts";
 
 /** Shortest password the API accepts. */
@@ -51,6 +58,7 @@ export {
   type EditableInstallment,
   type InstallmentEdit,
   isLockedInstallment,
+  isDueDateLocked,
   isOpenInstallment,
   openOwedSatang,
   planScheduleEdit,

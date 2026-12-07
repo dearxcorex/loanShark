@@ -35,8 +35,14 @@ export type ScheduleEditPlan = {
   totalAfterSatang: number;
 };
 
-/** Paid and closed instalments are locked: their terms can no longer change. */
+/**
+ * Paid and closed instalments are locked: their amount can no longer change. A paid one's due date can still be
+ * corrected (see `isDueDateLocked`).
+ */
 export const isLockedInstallment = (i: Pick<EditableInstallment, "status">) => i.status === "paid" || i.status === "closed";
+
+/** Only closed instalments (written off, cancelled or settled early) have a fixed due date. */
+export const isDueDateLocked = (i: Pick<EditableInstallment, "status">) => i.status === "closed";
 
 /** Unpaid and part-paid instalments: the ones still owed. */
 export const isOpenInstallment = (i: Pick<EditableInstallment, "status">) => i.status === "unpaid" || i.status === "partial";
@@ -44,7 +50,8 @@ export const isOpenInstallment = (i: Pick<EditableInstallment, "status">) => i.s
 /**
  * Checks the admin's edits to a loan's schedule and works out what changes. Pure: the caller writes the changes.
  * An edit that repeats an instalment's current values is ignored, so the whole schedule can be sent back. A part-paid
- * instalment can go down to what was paid (it becomes paid) but not below. Due dates must stay in schedule order.
+ * instalment can go down to what was paid (it becomes paid) but not below. A paid instalment can only have its due
+ * date corrected. Due dates must stay in schedule order.
  */
 export function planScheduleEdit(
   schedule: readonly EditableInstallment[],
@@ -59,7 +66,8 @@ export function planScheduleEdit(
     if (!row || seen.has(edit.id)) return { error: "installment_not_found" };
     seen.add(edit.id);
     if (edit.dueDate === row.dueDate && edit.amountSatang === row.amountSatang) continue;
-    if (isLockedInstallment(row)) return { error: "installment_locked" };
+    if (isDueDateLocked(row)) return { error: "installment_locked" };
+    if (isLockedInstallment(row) && edit.amountSatang !== row.amountSatang) return { error: "installment_locked" };
     const amount = edit.amountSatang;
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_PRINCIPAL_SATANG) {
       return { error: "invalid_installment_amount" };

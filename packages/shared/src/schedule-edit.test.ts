@@ -53,9 +53,30 @@ describe("planScheduleEdit", () => {
     expect(error([{ id: 12, dueDate: "2027-02-01", amountSatang: 39_999 }])).toBe("amount_below_paid");
   });
 
-  test("a fully paid instalment is locked", () => {
-    expect(error([{ id: 11, dueDate: "2027-01-02", amountSatang: 100_000 }])).toBe("installment_locked");
+  test("a fully paid instalment's due date can be corrected; it stays paid", () => {
+    const plan = planScheduleEdit(schedule(), [{ id: 11, dueDate: "2027-01-05", amountSatang: 100_000 }]);
+
+    expect(plan).toEqual({
+      changes: [
+        {
+          id: 11,
+          seq: 1,
+          before: { dueDate: "2027-01-01", amountSatang: 100_000, status: "paid" },
+          after: { dueDate: "2027-01-05", amountSatang: 100_000, status: "paid" },
+        },
+      ],
+      totalBeforeSatang: 300_000,
+      totalAfterSatang: 300_000,
+    });
+  });
+
+  test("a fully paid instalment's amount is locked", () => {
     expect(error([{ id: 11, dueDate: "2027-01-01", amountSatang: 90_000 }])).toBe("installment_locked");
+    expect(error([{ id: 11, dueDate: "2027-01-05", amountSatang: 120_000 }])).toBe("installment_locked");
+  });
+
+  test("a paid instalment's new due date must still be in schedule order", () => {
+    expect(error([{ id: 11, dueDate: "2027-02-02", amountSatang: 100_000 }])).toBe("due_dates_out_of_order");
   });
 
   test("a closed instalment is locked", () => {

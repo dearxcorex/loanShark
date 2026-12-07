@@ -1,16 +1,18 @@
 import {
+  type InstallmentTiming,
   type LoanStatus,
   type LoanTerms,
   type LoanTermsErrorCode,
   loanTermsError,
   openOwedSatang,
+  paymentPunctuality,
   planLoan,
 } from "@loanshark/shared";
 import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 import { writeAudit } from "../audit/audit";
 import type { Db } from "../db/client";
 import { type Installment, type Loan, installments, loans, users } from "../db/schema";
-import { listLoanPayments } from "../payments/payments";
+import { listLoanPayments, loanPaidEvents } from "../payments/payments";
 
 export type LoanInputErrorCode = LoanTermsErrorCode | "borrower_not_found" | "borrower_inactive";
 
@@ -51,7 +53,8 @@ function loanSummary(loan: Loan, borrower: BorrowerRef) {
 }
 export type LoanSummary = ReturnType<typeof loanSummary>;
 
-function installmentView(row: Installment) {
+/** An instalment; `paidOn`/`daysLate` say when a paid one was paid off and how late (null if not paid). */
+function installmentView(row: Installment, timing: InstallmentTiming | undefined) {
   return {
     id: row.id,
     seq: row.seq,
@@ -59,6 +62,8 @@ function installmentView(row: Installment) {
     amountSatang: row.amountSatang,
     paidSatang: row.paidSatang,
     status: row.status,
+    paidOn: timing?.paidOn ?? null,
+    daysLate: timing?.daysLate ?? null,
   };
 }
 
@@ -78,6 +83,7 @@ export function loanService(db: Db, now: () => number) {
     const summary = loanSummary(row.loan, row.borrower);
     const history = listLoanPayments(db, id);
     const paidSatang = schedule.reduce((sum, i) => sum + i.paidSatang, 0);
+    const { timing, stats } = paymentPunctuality(schedule, loanPaidEvents(db, id), now());
     return {
       ...summary,
       /** The schedule's total today. Differs from `totalSatang` (the contract) once the admin edits instalments. */
@@ -87,7 +93,9 @@ export function loanService(db: Db, now: () => number) {
       remainingSatang: openOwedSatang(schedule),
       /** Money received beyond the last instalment, across all payments. The admin has to refund or reassign it. */
       overpaidSatang: history.reduce((sum, p) => sum + p.overpaidSatang, 0),
-      installments: schedule.map(installmentView),
+      /** On-time vs late payments and what is overdue now. */
+      punctuality: stats,
+      installments: schedule.map((row) => installmentView(row, timing.get(row.id))),
       payments: history,
     };
   };

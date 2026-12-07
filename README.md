@@ -133,6 +133,14 @@ Admins record cash or other slip-less payments with **Record payment** on `/admi
 optional `note`). Manual payments are approved on creation and applied at once. The loan detail response includes
 `paidSatang`, `remainingSatang`, `overpaidSatang` and `payments` (newest first, each with its allocations).
 
+**Punctuality.** Due dates stay as agreed; lateness comes from when the money was actually transferred. A paid
+instalment's `paidOn` is the Bangkok date of the `transferredAt` of the approved payment that brought it to its full
+amount, and `daysLate` is how far that falls after `dueDate` (0 when on time or early). Both loan detail responses
+(admin `GET /api/admin/loans/:id` and borrower `GET /api/me/loans/:id`) carry these per instalment plus a
+`punctuality` summary: `onTimeCount`, `lateCount`, `averageDaysLate`, `maxDaysLate`, `overdueCount` and
+`maxOverdueDays`. Logic: `paymentPunctuality` in `packages/shared/src/punctuality.ts`. To record a late payment, set
+the real transfer date in **Record payment**. Don't move the due date.
+
 Allocation is `allocatePayment` in `packages/shared/src/allocate.ts`. The record-payment dialog uses it for a live
 preview, and the API uses it when applying a payment:
 
@@ -160,8 +168,9 @@ The rules live in `apps/api/src/loans/lifecycle.ts`.
 - **Cancel** (`POST …/cancel`): only while the loan has no approved payment (else 422 `loan_has_payments`).
   Nothing is deleted: the schedule is closed and the loan stays in history. Pending slips stay for the admin to reject.
 - **Edit schedule** (`PATCH …/installments`): new due dates and amounts for instalments not fully paid, checked by
-  `planScheduleEdit` (`packages/shared/src/schedule-edit.ts`), which the dialog also uses for its preview. Paid and
-  closed instalments are locked; a part-paid one cannot go below `paid_satang`; due dates stay in order. If the
+  `planScheduleEdit` (`packages/shared/src/schedule-edit.ts`), which the dialog also uses for its preview. A paid
+  instalment's amount is locked but its due date can be corrected; closed instalments are fully locked; a part-paid
+  one cannot go below `paid_satang`; due dates stay in order. If the
   schedule total changes, the dialog shows the difference before saving, and the loan page shows the new schedule
   total next to the contract total. If nothing is owed afterwards, the loan settles.
 

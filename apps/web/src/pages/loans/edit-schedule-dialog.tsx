@@ -1,5 +1,6 @@
 import {
   formatSatang,
+  isDueDateLocked,
   isLockedInstallment,
   openOwedSatang,
   parseBaht,
@@ -33,7 +34,7 @@ const draftOf = (loan: AdminLoan): Draft[] =>
   loan.installments.map((i) => ({ id: i.id, dueDate: i.dueDate, amount: satangToBahtInput(i.amountSatang) }));
 
 /**
- * Edits due dates and amounts of instalments not yet fully paid. "Review" checks the edits with the same
+ * Edits due dates and amounts of instalments not yet fully paid, and corrects the due date of paid ones. "Review" checks the edits with the same
  * `planScheduleEdit` the API runs and shows what changes, including any change to the schedule total, before saving.
  */
 export function EditScheduleDialog({ loan, onDone }: { loan: AdminLoan; onDone: (loan: AdminLoan) => void }) {
@@ -113,21 +114,25 @@ export function EditScheduleDialog({ loan, onDone }: { loan: AdminLoan; onDone: 
                 {loan.installments.map((row) => {
                   const d = draft.find((x) => x.id === row.id)!;
                   const locked = isLockedInstallment(row);
+                  const dateLocked = isDueDateLocked(row);
                   return (
                     <TableRow key={row.id}>
                       <TableCell className="font-mono tabular-nums">{row.seq}</TableCell>
                       <TableCell>
-                        {locked ? (
+                        {dateLocked ? (
                           <span className="flex items-center gap-2">
                             {formatThaiDay(row.dueDate)}
                             <StatusBadge status={row.status} />
                           </span>
                         ) : (
-                          <DatePicker
-                            id={`due-${row.id}`}
-                            value={d.dueDate ? isoDateToDate(d.dueDate) : undefined}
-                            onChange={(date) => update(row.id, { dueDate: date ? dateToIsoDate(date) : "" })}
-                          />
+                          <span className="flex items-center gap-2">
+                            <DatePicker
+                              id={`due-${row.id}`}
+                              value={d.dueDate ? isoDateToDate(d.dueDate) : undefined}
+                              onChange={(date) => update(row.id, { dueDate: date ? dateToIsoDate(date) : "" })}
+                            />
+                            {locked && <StatusBadge status={row.status} />}
+                          </span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">

@@ -1,9 +1,10 @@
-import { LOAN_STATUSES, type LoanStatus } from "@loanshark/shared";
+import { isOpenInstallment, LOAN_STATUSES, type LoanStatus } from "@loanshark/shared";
 import { ChevronRight, Plus } from "lucide-react";
 import { type MouseEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api } from "@/api";
 import { Money } from "@/components/money";
+import { PunctualitySummary } from "@/components/punctuality";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -15,7 +16,7 @@ import { t } from "@/strings";
 import type { Borrower } from "../borrowers/borrower-status";
 import { type AdminLoan, LoanStatusBadge, type LoanSummary, ScheduleTable, termsSummary } from "./loan-parts";
 import { EditScheduleDialog } from "./edit-schedule-dialog";
-import { RecordPaymentRowAction } from "./record-payment-dialog";
+import { PayInstallmentButton, RecordPaymentRowAction } from "./record-payment-dialog";
 
 const copy = t.loans;
 
@@ -304,7 +305,20 @@ function ExpandedSchedule({
         </p>
         {loan.status === "active" && <EditScheduleDialog loan={loan} onDone={onChange} />}
       </div>
-      <ScheduleTable rows={loan.installments} />
+      <div className="px-2">
+        <PunctualitySummary stats={loan.punctuality} />
+      </div>
+      <ScheduleTable
+        rows={loan.installments}
+        action={
+          loan.status === "active"
+            ? (row) =>
+                isOpenInstallment(row) && (
+                  <PayInstallmentButton loan={loan} seq={row.seq} onRecorded={onChange} />
+                )
+            : undefined
+        }
+      />
     </div>
   );
 }

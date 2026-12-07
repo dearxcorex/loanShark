@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router";
 import { api } from "@/api";
 import { FormAlert } from "@/components/form-alert";
 import { Money } from "@/components/money";
+import { PunctualitySummary } from "@/components/punctuality";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatThaiDate, formatThaiDay } from "@/lib/dates";
 import { t } from "@/strings";
@@ -133,6 +134,15 @@ function LoanDetail({ loan, onChange }: { loan: AdminLoan; onChange: (loan: Admi
                 <Money satang={loan.remainingSatang} className="font-semibold" />
               </dd>
             </dl>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t.punctuality.title}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PunctualitySummary stats={loan.punctuality} />
           </CardContent>
         </Card>
 

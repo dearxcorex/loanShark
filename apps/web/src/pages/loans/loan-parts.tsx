@@ -1,8 +1,10 @@
 import type { Frequency, InstallmentStatus, InterestPeriod, LoanStatus } from "@loanshark/shared";
 import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { api } from "@/api";
 import { Money } from "@/components/money";
+import { LatenessBadge } from "@/components/punctuality";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,10 +56,22 @@ type ScheduleRow = {
   /** Absent for a preview, where nothing has been paid yet. */
   paidSatang?: number;
   status?: InstallmentStatus;
+  /** When a paid instalment was paid off and how many days late; null until paid. */
+  paidOn?: string | null;
+  daysLate?: number | null;
 };
 
-/** The instalment schedule. With statuses (a saved loan) it also shows what has been paid. */
-export function ScheduleTable({ rows }: { rows: ScheduleRow[] }) {
+/**
+ * The instalment schedule. With statuses (a saved loan) it also shows what has been paid. `action` adds a last
+ * column with something to do per row.
+ */
+export function ScheduleTable<Row extends ScheduleRow>({
+  rows,
+  action,
+}: {
+  rows: Row[];
+  action?: (row: Row) => ReactNode;
+}) {
   const saved = rows.some((r) => r.status !== undefined);
   return (
     <Table>
@@ -68,6 +82,12 @@ export function ScheduleTable({ rows }: { rows: ScheduleRow[] }) {
           <TableHead className="text-right">{copy.colAmount}</TableHead>
           {saved && <TableHead className="text-right">{copy.colPaid}</TableHead>}
           {saved && <TableHead>{copy.colStatus}</TableHead>}
+          {saved && <TableHead>{t.punctuality.colPaidOn}</TableHead>}
+          {action && (
+            <TableHead>
+              <span className="sr-only">{copy.colActions}</span>
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -84,6 +104,17 @@ export function ScheduleTable({ rows }: { rows: ScheduleRow[] }) {
               </TableCell>
             )}
             {saved && <TableCell>{row.status && <StatusBadge status={row.status} />}</TableCell>}
+            {saved && (
+              <TableCell>
+                {row.paidOn && (
+                  <span className="flex flex-wrap items-center gap-2">
+                    {formatThaiDay(row.paidOn)}
+                    <LatenessBadge daysLate={row.daysLate ?? 0} />
+                  </span>
+                )}
+              </TableCell>
+            )}
+            {action && <TableCell className="text-right">{action(row)}</TableCell>}
           </TableRow>
         ))}
       </TableBody>

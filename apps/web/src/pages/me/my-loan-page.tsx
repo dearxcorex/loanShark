@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 import { api } from "@/api";
 import { FormAlert } from "@/components/form-alert";
 import { Money } from "@/components/money";
+import { LatenessBadge, PunctualitySummary } from "@/components/punctuality";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatThaiDay } from "@/lib/dates";
@@ -94,6 +95,15 @@ function MyLoanDetail({ loan }: { loan: MyLoan }) {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>{t.punctuality.title}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <PunctualitySummary stats={loan.punctuality} />
+        </CardContent>
+      </Card>
+
       <Card className="gap-0 pb-0">
         <CardHeader className="pb-3">
           <CardTitle>{copy.schedule}</CardTitle>
@@ -111,6 +121,12 @@ function MyLoanDetail({ loan }: { loan: MyLoan }) {
                 {row.paidSatang > 0 && row.paidSatang < row.amountSatang && (
                   <span className="text-xs text-muted-foreground">
                     {copy.paidOf} <Money satang={row.paidSatang} />
+                  </span>
+                )}
+                {row.paidOn && (
+                  <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    {t.punctuality.paidOn(formatThaiDay(row.paidOn))}
+                    <LatenessBadge daysLate={row.daysLate ?? 0} />
                   </span>
                 )}
               </div>

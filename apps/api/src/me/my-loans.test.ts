@@ -231,3 +231,37 @@ describe("authorization", () => {
     expect((await request(`/api/me/loans/${loan.id}`)).status).toBe(401);
   });
 });
+
+describe("payment punctuality", () => {
+  test("admin and borrower both see when each instalment was paid, how late, and the loan's on-time record", async () => {
+    const { admin, alice, createLoan, get, request } = await setup();
+    // Due 2026-11-02, 2026-12-02 and 2027-01-02; the clock is 2026-12-01.
+    const loan = await createLoan(alice.user.id, { startDate: "2026-10-02" });
+    const res = await request(`/api/admin/loans/${loan.id}/payments`, {
+      method: "POST",
+      cookie: admin.cookie,
+      json: { amountSatang: 100_000, transferredAt: "2026-11-05T10:00:00+07:00" },
+    });
+    expect(res.status).toBe(201);
+
+    const expected = {
+      punctuality: { onTimeCount: 0, lateCount: 1, averageDaysLate: 3, maxDaysLate: 3, overdueCount: 0, maxOverdueDays: 0 },
+      installments: [
+        expect.objectContaining({ seq: 1, status: "paid", paidOn: "2026-11-05", daysLate: 3 }),
+        expect.objectContaining({ seq: 2, status: "unpaid", paidOn: null, daysLate: null }),
+        expect.objectContaining({ seq: 3, status: "unpaid", paidOn: null, daysLate: null }),
+      ],
+    };
+    expect((await get(`/api/admin/loans/${loan.id}`, admin.cookie)).body).toMatchObject(expected);
+    expect((await get(`/api/me/loans/${loan.id}`, alice.cookie)).body).toMatchObject(expected);
+  });
+
+  test("an unpaid instalment past its due date counts as overdue", async () => {
+    const { alice, createLoan, get } = await setup();
+    const loan = await createLoan(alice.user.id, { startDate: "2026-10-02" });
+
+    const { body } = await get(`/api/me/loans/${loan.id}`, alice.cookie);
+
+    expect(body.punctuality).toMatchObject({ onTimeCount: 0, lateCount: 0, overdueCount: 1, maxOverdueDays: 29 });
+  });
+});

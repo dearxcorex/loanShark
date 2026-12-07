@@ -1,4 +1,4 @@
-import { allocatePayment, installmentStatus, isValidPaymentAmount } from "@loanshark/shared";
+import { allocatePayment, installmentStatus, isValidPaymentAmount, type PaidEvent } from "@loanshark/shared";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { writeAudit } from "../audit/audit";
@@ -89,6 +89,25 @@ export function listLoanPayments(db: Db | Tx, loanId: number) {
 }
 
 export type PaymentView = ReturnType<typeof listLoanPayments>[number];
+
+/** Every approved payment's allocations to a loan's instalments, with the transfer time, for `paymentPunctuality`. */
+export function loanPaidEvents(db: Db | Tx, loanId: number): PaidEvent[] {
+  return db
+    .select({
+      installmentId: paymentAllocations.installmentId,
+      amountSatang: paymentAllocations.amountSatang,
+      transferredAt: payments.transferredAt,
+    })
+    .from(paymentAllocations)
+    .innerJoin(payments, eq(payments.id, paymentAllocations.paymentId))
+    .where(and(eq(payments.loanId, loanId), eq(payments.status, "approved")))
+    .all()
+    .map(({ installmentId, amountSatang, transferredAt }) => ({
+      installmentId,
+      amountSatang,
+      transferredAtMs: transferredAt.getTime(),
+    }));
+}
 
 /**
  * Applies an approved payment to its loan inside `tx`: allocates it oldest instalment first, records the allocations,

@@ -235,18 +235,33 @@ describe("edit schedule", () => {
     });
   });
 
-  test("a fully paid instalment is locked; a part-paid one cannot go below what was paid", async () => {
+  test("a fully paid instalment's amount is locked; a part-paid one cannot go below what was paid", async () => {
     const { pay, loan, editSchedule, errorOf } = await withLoan();
     await pay(140_000);
     const [first, second] = (await loan()).installments as [Installment, Installment];
 
-    expect(await errorOf(await editSchedule([{ id: first.id, dueDate: "2026-12-10", amountSatang: 100_000 }]))).toEqual({
+    expect(await errorOf(await editSchedule([{ id: first.id, dueDate: first.dueDate, amountSatang: 90_000 }]))).toEqual({
       status: 422,
       body: { error: "installment_locked" },
     });
     expect(await errorOf(await editSchedule([{ id: second.id, dueDate: second.dueDate, amountSatang: 39_999 }]))).toEqual({
       status: 422,
       body: { error: "amount_below_paid" },
+    });
+  });
+
+  test("a fully paid instalment's due date can be corrected; it stays paid and the loan stays active", async () => {
+    const { pay, loan, editSchedule } = await withLoan();
+    await pay(100_000);
+    const [first] = (await loan()).installments as [Installment];
+
+    const res = await editSchedule([{ id: first.id, dueDate: "2026-12-10", amountSatang: 100_000 }]);
+
+    expect(res.status).toBe(200);
+    expect(await loan()).toMatchObject({
+      status: "active",
+      paidSatang: 100_000,
+      installments: [{ id: first.id, dueDate: "2026-12-10", amountSatang: 100_000, paidSatang: 100_000, status: "paid" }, {}, {}],
     });
   });
 

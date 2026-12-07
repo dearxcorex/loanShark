@@ -1,7 +1,16 @@
-import { type DueState, dueAlert, dueState, openOwedSatang, owedSatang } from "@loanshark/shared";
+import {
+  type DueState,
+  dueAlert,
+  dueState,
+  type InstallmentTiming,
+  openOwedSatang,
+  owedSatang,
+  paymentPunctuality,
+} from "@loanshark/shared";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { type Installment, type Loan, installments, loans } from "../db/schema";
+import { loanPaidEvents } from "../payments/payments";
 
 export class MyLoanNotFoundError extends Error {}
 
@@ -55,8 +64,11 @@ function myLoanSummary(loan: Loan, schedule: Installment[], nowMs: number) {
 }
 export type MyLoanSummary = ReturnType<typeof myLoanSummary>;
 
-/** An instalment with its due state; `due` is null for history loans, which never alert. */
-function myInstallmentView(row: Installment, due: DueState | null) {
+/**
+ * An instalment with its due state; `due` is null for history loans, which never alert. `paidOn`/`daysLate` say
+ * when a paid instalment was paid off and how late.
+ */
+function myInstallmentView(row: Installment, due: DueState | null, timing: InstallmentTiming | undefined) {
   return {
     id: row.id,
     seq: row.seq,
@@ -65,6 +77,8 @@ function myInstallmentView(row: Installment, due: DueState | null) {
     paidSatang: row.paidSatang,
     status: row.status,
     due,
+    paidOn: timing?.paidOn ?? null,
+    daysLate: timing?.daysLate ?? null,
   };
 }
 
@@ -115,9 +129,13 @@ export function myLoanService(db: Db, now: () => number) {
       if (!loan) throw new MyLoanNotFoundError(`no loan ${loanId} for borrower ${borrowerId}`);
       const schedule = scheduleOf([loan.id]).get(loan.id) ?? [];
       const active = loan.status === "active";
+      const { timing, stats } = paymentPunctuality(schedule, loanPaidEvents(db, loan.id), nowMs);
       return {
         ...myLoanSummary(loan, schedule, nowMs),
-        installments: schedule.map((row) => myInstallmentView(row, active ? dueState(row, nowMs) : null)),
+        punctuality: stats,
+        installments: schedule.map((row) =>
+          myInstallmentView(row, active ? dueState(row, nowMs) : null, timing.get(row.id)),
+        ),
       };
     },
   };

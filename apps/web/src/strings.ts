@@ -373,7 +373,7 @@ const th = {
     cancelBlocked: "สัญญานี้มีการชำระที่อนุมัติแล้ว จึงยกเลิกไม่ได้ ใช้ปิดสัญญาหรือตัดหนี้สูญแทน",
     editSchedule: "แก้ไขตารางผ่อน",
     editTitle: "แก้ไขตารางผ่อน",
-    editBody: "แก้วันครบกำหนดและยอดของงวดที่ยังชำระไม่ครบ งวดที่ชำระครบแล้วแก้ไม่ได้ งวดที่ชำระบางส่วนลดยอดได้ไม่ต่ำกว่ายอดที่ชำระแล้ว",
+    editBody: "แก้วันครบกำหนดและยอดของงวดที่ยังชำระไม่ครบ งวดที่ชำระครบแล้วแก้ได้เฉพาะวันครบกำหนด งวดที่ชำระบางส่วนลดยอดได้ไม่ต่ำกว่ายอดที่ชำระแล้ว",
     locked: "ล็อก",
     paidSoFar: (amount: string) => `ชำระแล้ว ${amount}`,
     review: "ตรวจสอบการแก้ไข",
@@ -392,6 +392,8 @@ const th = {
   },
   payments: {
     record: "บันทึกการชำระ",
+    pay: "รับชำระ",
+    payInstallment: (seq: number) => `รับชำระถึงงวด ${seq}`,
     recordFor: (loanId: number) => `บันทึกการชำระ สัญญา #${loanId}`, // aria-label: which row's button
     loadLoanFailed: "โหลดข้อมูลสัญญาไม่ได้ กรุณาลองใหม่อีกครั้ง",
     recordTitle: "บันทึกการชำระเงิน",
@@ -541,6 +543,21 @@ const th = {
     copyFailed: "คัดลอกไม่ได้ กรุณากดค้างเพื่อคัดลอกเอง",
   },
   /** Messages for API error codes. */
+  punctuality: {
+    title: "ประวัติการชำระ",
+    onTime: "ตรงเวลา",
+    late: (days: number) => `ช้า ${days} วัน`,
+    onTimeCount: "ชำระตรงเวลา",
+    lateCount: "ชำระช้า",
+    lateDetail: (average: string, max: number) => `เฉลี่ย ${average} วัน · ช้าสุด ${max} วัน`,
+    overdueCount: "ค้างเกินกำหนด",
+    overdueDetail: (max: number) => `นานสุด ${max} วัน`,
+    onTimeRate: (percent: number) => `ตรงเวลา ${percent}%`,
+    count: (n: number) => `${n} งวด`,
+    nothingYet: "ยังไม่มีงวดที่ชำระหรือเลยกำหนด",
+    colPaidOn: "วันที่ชำระ",
+    paidOn: (date: string) => `ชำระ ${date}`,
+  },
   errors: {
     invalid_phone: "กรุณากรอกเบอร์มือถือ 10 หลัก",
     invalid_name: "กรุณากรอกชื่อ",
@@ -565,7 +582,7 @@ const th = {
     loan_has_payments: "สัญญานี้มีการชำระที่อนุมัติแล้ว จึงยกเลิกไม่ได้",
     settlement_exceeds_remaining: "ยอดสุดท้ายต้องไม่เกินยอดคงเหลือ",
     installment_not_found: "ไม่พบงวดนี้ในสัญญา กรุณาโหลดหน้าใหม่",
-    installment_locked: "งวดที่ชำระครบหรือปิดแล้วแก้ไขไม่ได้",
+    installment_locked: "งวดที่ชำระครบแล้วแก้ยอดไม่ได้ และงวดที่ปิดแล้วแก้ไขไม่ได้",
     invalid_installment_amount: "ยอดงวดต้องมากกว่า 0 (ทศนิยมไม่เกิน 2 ตำแหน่ง)",
     amount_below_paid: "ยอดงวดต้องไม่ต่ำกว่ายอดที่ชำระแล้ว",
     invalid_due_date: "กรุณาเลือกวันครบกำหนด",

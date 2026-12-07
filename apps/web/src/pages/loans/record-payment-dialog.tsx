@@ -5,6 +5,7 @@ import {
   formatSatang,
   isIsoDate,
   isValidPaymentAmount,
+  openOwedSatang,
   parseBaht,
   satangToBahtInput,
 } from "@loanshark/shared";
@@ -101,18 +102,51 @@ export function RecordPaymentRowAction({ loanId, onChange }: { loanId: number; o
   );
 }
 
+/**
+ * Pays an open instalment from the schedule table. Payments always go to the oldest open instalment first, so
+ * the amount filled in is everything still owed up to and including this one; the preview shows which it covers.
+ */
+export function PayInstallmentButton({
+  loan,
+  seq,
+  onRecorded,
+}: {
+  loan: AdminLoan;
+  seq: number;
+  onRecorded: (loan: AdminLoan) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const amountSatang = openOwedSatang(loan.installments.filter((i) => i.seq <= seq));
+  return (
+    <PaymentDialog open={open} setOpen={setOpen} loan={loan} onRecorded={onRecorded} amountSatang={amountSatang}>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7"
+        aria-label={copy.payInstallment(seq)}
+        onClick={() => setOpen(true)}
+      >
+        {copy.pay}
+      </Button>
+    </PaymentDialog>
+  );
+}
+
 /** The dialog around the form, with its trigger as `children`. Closes itself once the payment is saved. */
 function PaymentDialog({
   open,
   setOpen,
   loan,
   onRecorded,
+  amountSatang,
   children,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
   loan: AdminLoan | null;
   onRecorded: (loan: AdminLoan) => void;
+  /** Fills in the amount when the dialog opens. Empty otherwise. */
+  amountSatang?: number;
   children: ReactNode;
 }) {
   return (
@@ -122,6 +156,7 @@ function PaymentDialog({
         <DialogContent>
           <RecordPaymentForm
             loan={loan}
+            amountSatang={amountSatang}
             onRecorded={(updated) => {
               onRecorded(updated);
               setOpen(false);
@@ -133,10 +168,18 @@ function PaymentDialog({
   );
 }
 
-/** The form inside the dialog. Mounted each time the dialog opens, so it starts empty at the current time. */
-function RecordPaymentForm({ loan, onRecorded }: { loan: AdminLoan; onRecorded: (loan: AdminLoan) => void }) {
+/** The form inside the dialog. Mounted each time the dialog opens, so it starts at the current time. */
+function RecordPaymentForm({
+  loan,
+  amountSatang,
+  onRecorded,
+}: {
+  loan: AdminLoan;
+  amountSatang?: number;
+  onRecorded: (loan: AdminLoan) => void;
+}) {
   const [failure, setFailure] = useState<string | null>(null);
-  const form = useForm<Form>({ resolver: zodResolver(schema), defaultValues: defaultsNow() });
+  const form = useForm<Form>({ resolver: zodResolver(schema), defaultValues: defaultsNow(amountSatang) });
   const amount = parseBaht(useWatch({ control: form.control, name: "amount" }) ?? "");
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -268,10 +311,11 @@ function RecordPaymentForm({ loan, onRecorded }: { loan: AdminLoan; onRecorded: 
   );
 }
 
-/** Now, in Bangkok, as the form's starting values. */
-function defaultsNow(): Form {
+/** Now, in Bangkok, as the form's starting values, with the amount filled in if one is given. */
+function defaultsNow(amountSatang?: number): Form {
   const now = Date.now();
-  return { amount: "", date: bangkokDate(now), time: bangkokTime(now), note: "" };
+  const amount = amountSatang === undefined ? "" : satangToBahtInput(amountSatang);
+  return { amount, date: bangkokDate(now), time: bangkokTime(now), note: "" };
 }
 
 function AllocationPreview({ loan, amountSatang }: { loan: AdminLoan; amountSatang: number }) {
