@@ -401,6 +401,10 @@ const th = {
     amount: "จำนวนเงิน (บาท)",
     amountPlaceholder: (remaining: string) => `ค้างชำระ ${remaining}`,
     payRemaining: "ชำระยอดคงเหลือทั้งหมด",
+    payCount: "จำนวนงวดที่จ่าย",
+    payCountPlaceholder: "เลือกจำนวนงวด หรือกรอกยอดเอง",
+    payCountOption: (count: number, throughSeq: number, amount: string) =>
+      `${count} งวด (ถึงงวดที่ ${throughSeq}) · ${amount}`,
     date: "วันที่รับเงิน",
     time: "เวลา",
     note: "หมายเหตุ (ไม่บังคับ)",

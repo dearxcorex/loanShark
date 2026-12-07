@@ -103,3 +103,23 @@ export function openOwedSatang(schedule: readonly Pick<EditableInstallment, "amo
     .filter(isOpenInstallment)
     .reduce((sum, i) => sum + owedSatang(i), 0);
 }
+
+/** One choice for "pay N instalments": the amount that clears the first `count` open instalments. */
+export type PayInstallmentsOption = { count: number; throughSeq: number; amountSatang: number };
+
+/**
+ * The amounts that pay off 1, 2, … open instalments. Payments go to the oldest open instalment first, so paying N
+ * means everything still owed on the first N open ones (a part-paid one only needs its balance).
+ */
+export function payInstallmentsOptions(
+  schedule: readonly Pick<EditableInstallment, "seq" | "amountSatang" | "paidSatang" | "status">[],
+): PayInstallmentsOption[] {
+  let amountSatang = 0;
+  return schedule
+    .filter(isOpenInstallment)
+    .sort((a, b) => a.seq - b.seq)
+    .map((row, i) => {
+      amountSatang += owedSatang(row);
+      return { count: i + 1, throughSeq: row.seq, amountSatang };
+    });
+}

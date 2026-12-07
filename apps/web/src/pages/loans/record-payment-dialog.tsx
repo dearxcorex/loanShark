@@ -7,6 +7,7 @@ import {
   isValidPaymentAmount,
   openOwedSatang,
   parseBaht,
+  payInstallmentsOptions,
   satangToBahtInput,
 } from "@loanshark/shared";
 import { Banknote } from "lucide-react";
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiErrorCode, apiErrorMessage, fieldForError } from "@/lib/api-errors";
 import { bangkokInstant, bangkokTime, dateToIsoDate, isoDateToDate } from "@/lib/dates";
 import { paymentAmountField } from "@/lib/form-fields";
@@ -181,6 +183,9 @@ function RecordPaymentForm({
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<Form>({ resolver: zodResolver(schema), defaultValues: defaultsNow(amountSatang) });
   const amount = parseBaht(useWatch({ control: form.control, name: "amount" }) ?? "");
+  const payOptions = payInstallmentsOptions(loan.installments);
+  // The count shown follows the amount, so an amount typed by hand that clears exactly N instalments shows N.
+  const payCount = payOptions.find((o) => o.amountSatang === amount)?.count;
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFailure(null);
@@ -212,6 +217,29 @@ function RecordPaymentForm({
       </DialogHeader>
       <FormAlert message={failure} />
       <FieldGroup>
+        {payOptions.length > 1 && (
+          <Field>
+            <FieldLabel htmlFor="payment-count">{copy.payCount}</FieldLabel>
+            <Select
+              value={payCount ? String(payCount) : ""}
+              onValueChange={(v) => {
+                const option = payOptions.find((o) => o.count === Number(v));
+                if (option) form.setValue("amount", satangToBahtInput(option.amountSatang), { shouldValidate: true });
+              }}
+            >
+              <SelectTrigger id="payment-count" className="w-full">
+                <SelectValue placeholder={copy.payCountPlaceholder} />
+              </SelectTrigger>
+              <SelectContent>
+                {payOptions.map((o) => (
+                  <SelectItem key={o.count} value={String(o.count)}>
+                    {copy.payCountOption(o.count, o.throughSeq, formatSatang(o.amountSatang))}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
         <Controller
           name="amount"
           control={form.control}

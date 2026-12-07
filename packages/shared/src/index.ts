@@ -61,6 +61,8 @@ export {
   isDueDateLocked,
   isOpenInstallment,
   openOwedSatang,
+  type PayInstallmentsOption,
+  payInstallmentsOptions,
   planScheduleEdit,
   type ScheduleChange,
   type ScheduleEditErrorCode,

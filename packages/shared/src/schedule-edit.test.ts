@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { openOwedSatang, planScheduleEdit } from "./schedule-edit.ts";
+import { openOwedSatang, payInstallmentsOptions, planScheduleEdit } from "./schedule-edit.ts";
 
 /** Instalment 1 paid, 2 part-paid, 3 untouched: 1,000 baht each. */
 const schedule = () => [
@@ -117,5 +117,27 @@ describe("openOwedSatang", () => {
   test("closed instalments are no longer owed", () => {
     const rows = schedule().map((r) => (r.status === "paid" ? r : { ...r, status: "closed" as const }));
     expect(openOwedSatang(rows)).toBe(0);
+  });
+});
+
+describe("payInstallmentsOptions", () => {
+  test("paying N instalments costs what is owed on the first N open ones, oldest first", () => {
+    const rows = [...schedule(), { id: 14, seq: 4, dueDate: "2027-04-01", amountSatang: 100_000, paidSatang: 0, status: "unpaid" as const }];
+    expect(payInstallmentsOptions(rows)).toEqual([
+      { count: 1, throughSeq: 2, amountSatang: 60_000 },
+      { count: 2, throughSeq: 3, amountSatang: 160_000 },
+      { count: 3, throughSeq: 4, amountSatang: 260_000 },
+    ]);
+  });
+
+  test("instalments arrive in any order; closed and paid ones are skipped", () => {
+    const rows = schedule()
+      .reverse()
+      .map((r) => (r.id === 13 ? { ...r, status: "closed" as const } : r));
+    expect(payInstallmentsOptions(rows)).toEqual([{ count: 1, throughSeq: 2, amountSatang: 60_000 }]);
+  });
+
+  test("nothing open, no options", () => {
+    expect(payInstallmentsOptions(schedule().filter((r) => r.status === "paid"))).toEqual([]);
   });
 });

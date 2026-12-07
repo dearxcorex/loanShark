@@ -92,6 +92,28 @@ describe("paymentPunctuality", () => {
     expect(timing.has(7)).toBe(false);
   });
 
+  test("one payment covering several instalments: each is judged against its own due date", () => {
+    // A single transfer on 2027-01-05 pays instalments 1–3 and part of 4.
+    const paidOn = at("2027-01-05");
+    const { timing, stats } = paymentPunctuality(
+      [
+        row(1, "2027-01-01", 100_000, "paid"),
+        row(2, "2027-01-05", 100_000, "paid"),
+        row(3, "2027-01-09", 100_000, "paid"),
+        row(4, "2027-01-13", 50_000, "partial"),
+      ],
+      [1, 2, 3].map((id) => ({ installmentId: id, amountSatang: 100_000, transferredAtMs: paidOn })).concat([
+        { installmentId: 4, amountSatang: 50_000, transferredAtMs: paidOn },
+      ]),
+      at("2027-01-06"),
+    );
+    expect(timing.get(1)).toEqual({ paidOn: "2027-01-05", daysLate: 4 });
+    expect(timing.get(2)).toEqual({ paidOn: "2027-01-05", daysLate: 0 });
+    expect(timing.get(3)).toEqual({ paidOn: "2027-01-05", daysLate: 0 });
+    expect(timing.has(4)).toBe(false);
+    expect(stats).toMatchObject({ onTimeCount: 2, lateCount: 1, maxDaysLate: 4, overdueCount: 0 });
+  });
+
   test("a paid instalment with no recorded payment has no timing and is not counted", () => {
     const { timing, stats } = paymentPunctuality([row(1, "2027-01-10", 100_000, "paid")], [], at("2027-02-01"));
     expect(timing.size).toBe(0);
